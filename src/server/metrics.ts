@@ -37,7 +37,11 @@ const definitions = [
   ["delivered", es.delivered, "Brevo", "entregas"],
   ["impressions", es.impressions, "Search Console", "impresiones"],
 ] as const;
-export function summarize(p: Period, rows: Row[], disabled: Source[] = []) {
+export function summarizeWithDaily(
+  p: Period,
+  rows: Row[],
+  disabled: Source[] = [],
+) {
   const selected = rows.filter(
     (r) =>
       r.day >= p.prior[0] && r.day <= p.end && !disabled.includes(r.source),
@@ -145,7 +149,7 @@ export function summarize(p: Period, rows: Row[], disabled: Source[] = []) {
       })
       .sort((a, b) => (b.current ?? 0) - (a.current ?? 0));
   }
-  return {
+  const summary = {
     period: p,
     dates: interval(p.days),
     comparison: interval(p.prior),
@@ -155,5 +159,16 @@ export function summarize(p: Period, rows: Row[], disabled: Source[] = []) {
     campaigns: breakdown("delivered"),
     channels: breakdown("channel"),
   };
+  // Daily breakdowns stay outside the snapshot used to match generated reports.
+  const daily = {
+    pages: summary.pages.map((row) => series(p.days, "sessions", row.name)),
+    campaigns: summary.campaigns.map((row) =>
+      series(p.days, "delivered", row.name),
+    ),
+  };
+  return { summary, daily };
+}
+export function summarize(p: Period, rows: Row[], disabled: Source[] = []) {
+  return summarizeWithDaily(p, rows, disabled).summary;
 }
 export type Summary = ReturnType<typeof summarize>;

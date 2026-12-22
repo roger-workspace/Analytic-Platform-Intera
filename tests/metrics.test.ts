@@ -1,6 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { period, defaultPeriod } from "../src/server/periods";
-import { change, ctr, summarize } from "../src/server/metrics";
+import {
+  change,
+  ctr,
+  summarize,
+  summarizeWithDaily,
+} from "../src/server/metrics";
 import { sources, extract } from "../src/server/connectors/demo";
 const rows = sources.flatMap(extract);
 describe("calendario de Madrid", () => {
@@ -66,4 +71,19 @@ it("sesiones repartidas sin pérdida ni negativos", () => {
     expect(group.reduce((sum, r) => sum + (r.current ?? 0), 0)).toEqual(
       s.metrics[0].current,
     );
+});
+
+it("los gráficos diarios coinciden con el desglose y excluyen fuentes desactivadas", () => {
+  const { summary, daily } = summarizeWithDaily(defaultPeriod, rows);
+  for (const key of ["pages", "campaigns"] as const) {
+    summary[key].forEach((row, i) => {
+      expect(daily[key][i]).toHaveLength(defaultPeriod.days.length);
+      expect(
+        daily[key][i].reduce<number>((sum, n) => sum + (n ?? 0), 0),
+      ).toEqual(row.current);
+    });
+  }
+  expect(
+    summarizeWithDaily(defaultPeriod, rows, ["GA4", "Brevo"]).daily,
+  ).toEqual({ pages: [], campaigns: [] });
 });

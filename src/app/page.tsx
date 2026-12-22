@@ -1,3 +1,5 @@
+import { LegalFooter } from "@/components/LegalFooter";
+import { Detail } from "@/components/Detail";
 import { Navigation } from "@/components/Navigation";
 import { Integrations, AddIntegration } from "@/components/Integrations";
 import type { Integration } from "@/manual";
@@ -20,7 +22,7 @@ import { choices, defaultPeriod } from "@/server/periods";
 import { format, type Summary } from "@/server/metrics";
 import { Brand, Demo } from "@/components/Brand";
 import { Dates, Export } from "@/components/Controls";
-import { Indicators, Trend, Channels } from "@/components/Charts";
+import { Trend, Channels } from "@/components/Charts";
 import { signOut } from "./actions";
 const nav = [
   ["overview", es.overview, LayoutDashboard],
@@ -81,7 +83,7 @@ export default async function Home({
   const params = await searchParams;
   const period = choices.find((p) => p.key === params.period) ?? defaultPeriod;
   const result = await authorized(async (c, user) => {
-    const { summary, connections } = await querySummary(c, period);
+    const { summary, connections, daily } = await querySummary(c, period);
     const report = (
       await c.query(
         "select id,created_at::text as revision,(extract(epoch from now())*1000)::bigint as stamp from reports where org='demo' and period=$1 and snapshot=$2::jsonb",
@@ -112,7 +114,7 @@ export default async function Home({
             )
           ).rows
         : [];
-    return { summary, connections, role: user.role, links, manual };
+    return { summary, connections, role: user.role, links, manual, daily };
   });
   if (!result) redirect("/acceso");
   const { summary: s, role, links, connections } = result;
@@ -120,26 +122,54 @@ export default async function Home({
   const [view, title] = items.find((n) => n[0] === params.view) ?? nav[0];
   const dated = ["overview", "reports", "channels"].includes(view);
   return (
-    <>
+    <div className="workspace">
       <header>
         <a className="skip" href="#content">
           {es.skip}
         </a>
-        <div className="shell top">
+        <div className="top">
           <Brand />
+          <span className="breadcrumb">
+            <span>/</span>Marketing Hub<span>/</span>intera-group.com
+          </span>
           <Navigation>
+            <span className="groupName">Análisis</span>
             {items.map(([id, text, Icon]) => (
-              <a
-                key={id}
-                href={"/?view=" + id + "&period=" + period.key}
-                aria-current={id === view ? "page" : undefined}
-              >
-                <Icon size={17} />
-                {text}
-              </a>
+              <div key={id}>
+                {id === "integrations" && (
+                  <span className="groupName">Gestión</span>
+                )}
+                <a
+                  title={text}
+                  aria-label={text}
+                  href={"/?view=" + id + "&period=" + period.key}
+                  aria-current={id === view ? "page" : undefined}
+                >
+                  <Icon size={17} />
+                  <span>{text}</span>
+                </a>
+              </div>
             ))}
+            <section className="sourceHealth">
+              <p>
+                Fuentes activas{" "}
+                <b>
+                  {connections.filter((c) => c.enabled).length}/
+                  {connections.length}
+                </b>
+              </p>
+              {connections.map((c) => (
+                <p key={c.source}>
+                  {c.source}{" "}
+                  <span className={c.enabled ? "on" : "off"}>
+                    {c.enabled ? "Activa" : "Inactiva"}
+                  </span>
+                </p>
+              ))}
+            </section>
           </Navigation>
           <div className="account">
+            <Demo />
             <Theme />
             <span className="profile">
               <span className="avatar" aria-hidden="true" title={roles[role]}>
@@ -155,14 +185,13 @@ export default async function Home({
           </div>
         </div>
       </header>
-      <main className="shell dashboard">
+      <main className="dashboard">
         <div className="heading">
           <div>
             <div className="titleRow">
               <h1 id="content" tabIndex={-1}>
                 {title}
               </h1>
-              <Demo />
             </div>
             {dated && (
               <p>
@@ -187,18 +216,27 @@ export default async function Home({
         )}
         {view === "overview" && (
           <>
-            <Indicators metrics={s.metrics} />
-            <div className="charts">
-              <Trend data={s} />
-              <Channels data={s} />
-            </div>
-            <div className="tables">
-              <Breakdown title={es.pages} unit={es.sessions} rows={s.pages} />
-              <Breakdown
-                title={es.campaigns}
-                unit="Entregas"
-                rows={s.campaigns}
+            <Trend data={s} withIndicators />
+            <div className="detailsRow">
+              <Detail
+                data={s}
+                daily={result.daily}
+                pages={
+                  <Breakdown
+                    title={es.pages}
+                    unit={es.sessions}
+                    rows={s.pages}
+                  />
+                }
+                campaigns={
+                  <Breakdown
+                    title={es.campaigns}
+                    unit="Entregas"
+                    rows={s.campaigns}
+                  />
+                }
               />
+              <Channels data={s} />
             </div>
           </>
         )}
@@ -307,6 +345,7 @@ export default async function Home({
           </section>
         )}
       </main>
-    </>
+      <LegalFooter />
+    </div>
   );
 }

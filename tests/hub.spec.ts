@@ -62,7 +62,9 @@ test("comparación, PDF, Excel y revocación de sesión", async ({
   await expect(page.getByText(/Comparado con el 2 nov/)).toBeVisible();
   await page.getByRole("button", { name: "Ver tabla diaria" }).click();
   await expect(page.locator(".trend tbody tr")).toHaveCount(7);
-  const values = await page.locator(".kpi strong").allTextContents();
+  const values = await page
+    .locator(".totalValue, .kpi strong")
+    .allTextContents();
   await page.getByRole("button", { name: "Exportar" }).click();
   const link = page.getByText("Descargar PDF");
   await expect(link).toBeVisible();
@@ -294,4 +296,61 @@ test("navegación adaptable, movimiento reducido y logotipos", async ({
   await page.locator(".plot").hover();
   await expect(page.locator(".tooltip")).toContainText("%");
   await page.screenshot({ path: "test-results/trend.png" });
+});
+
+test("pie legal, barra lateral y desgloses del resumen", async ({ page }) => {
+  const checkFooter = async () => {
+    const links = page.getByRole("contentinfo").getByRole("link");
+    await expect(links).toHaveCount(3);
+    for (const [i, slug] of [
+      "legal-notice",
+      "privacy-policy",
+      "cookies-policy",
+    ].entries()) {
+      await expect(links.nth(i)).toHaveAttribute(
+        "href",
+        "https://www.intera-group.com/legal/" + slug,
+      );
+      await expect(links.nth(i)).toHaveAttribute("target", "_blank");
+    }
+  };
+  await page.goto("/acceso?mode=recover");
+  await checkFooter();
+  await login(page, "admin");
+  await checkFooter();
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Contraer barra lateral").click();
+  await expect(page.locator(".navLinks")).toHaveCSS("width", "62px");
+  await expect(page.getByRole("link", { name: "Canales" })).toBeVisible();
+  await button("Expandir barra lateral").click();
+  await expect(page.locator(".sourceHealth")).toBeVisible();
+  await button("Ver líneas").click();
+  await expect(page.locator(".plot rect")).toHaveCount(0);
+  await button("Ver barras").click();
+  await expect(page.locator(".plot rect")).toHaveCount(30);
+  await page.getByLabel("Indicador de tendencia").selectOption("2");
+  await expect(page.locator(".metricTitle")).toContainText("CTR orgánico");
+  await expect(page.locator(".indicators")).toContainText("Sesiones");
+  await button("Campañas de email").click();
+  await expect(page.locator(".detailCard")).toHaveCount(3);
+  await page.locator(".detailData summary").first().click();
+  await expect(page.locator(".detailData[open] tbody tr")).toHaveCount(30);
+  await button("Ver tabla de detalle").click();
+  await expect(page.locator(".breakdown tbody tr")).toHaveCount(3);
+  await button("Páginas de entrada").click();
+  await expect(page.locator(".breakdown tbody tr")).toHaveCount(5);
+  await button("Ver gráficos de detalle").click();
+  for (const width of [959, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 820 });
+    await page.screenshot({
+      path: "test-results/view-" + width + ".png",
+      fullPage: true,
+    });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
 });

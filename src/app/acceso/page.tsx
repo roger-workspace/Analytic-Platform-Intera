@@ -1,3 +1,4 @@
+import { LegalFooter } from "@/components/LegalFooter";
 import Image from "next/image";
 import { Theme } from "@/components/Theme";
 import { es } from "../../messages";
@@ -35,8 +36,8 @@ export default async function Login({
   const step = mode === "reset" || mode === "recover" ? mode : "login";
   const { title, subtitle, action, button } = modes[step];
   return (
-    <main className="login">
-      <section className="entry">
+    <div className="login">
+      <main className="entry">
         <div className="entryTop">
           <Brand />
           <Theme />
@@ -90,11 +91,12 @@ export default async function Login({
             {step !== "login" && <a href="/acceso">{es.back}</a>}
           </form>
         </div>
-        <footer>
+        <p className="invite">
           <ShieldCheck size={16} />
           {es.inviteOnly}
-        </footer>
-      </section>
+        </p>
+      </main>
+      <LegalFooter />
       <section className="splash" aria-label="Marketing Intelligence Hub">
         <Image
           src="/intera-processor.webp"
@@ -120,6 +122,6 @@ export default async function Login({
         </div>
         <Demo />
       </section>
-    </main>
+    </div>
   );
 }

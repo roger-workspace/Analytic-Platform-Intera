@@ -3,6 +3,8 @@ import { es } from "../messages";
 import { useState } from "react";
 import {
   MousePointerClick,
+  ChartColumn,
+  Eye,
   Search,
   Percent,
   MailCheck,
@@ -22,7 +24,13 @@ const palette = [
   "var(--amber)",
   "#4ebab2",
 ];
-const icons = [MousePointerClick, Search, Percent, MailCheck];
+const icons = {
+  sessions: MousePointerClick,
+  clicks: Search,
+  ctr: Percent,
+  delivered: MailCheck,
+  impressions: Eye,
+};
 // Keep every observation, break at missing days and constrain curves to adjacent values.
 function series(points: Metric["points"], max: number, count: number) {
   const step = 600 / (count - 1);
@@ -48,11 +56,29 @@ function series(points: Metric["points"], max: number, count: number) {
   });
   return { line, area };
 }
-export function Indicators({ metrics }: { metrics: Metric[] }) {
+function Metadata({ m }: { m: Metric }) {
+  return (
+    <details className="meta">
+      <summary aria-label={"Detalles de " + m.title}>
+        <Info size={15} />
+      </summary>
+      <div>
+        {m.source} · {m.unit}
+        <br />
+        Actualizado el {m.updated} (Madrid)
+        <br />
+        Cobertura de {m.coverage} días
+        <br />
+        Anterior {format(m.previous, m.rate)} · {m.priorCoverage} días
+      </div>
+    </details>
+  );
+}
+function Indicators({ metrics }: { metrics: Metric[] }) {
   return (
     <div className="indicators">
-      {metrics.slice(0, 4).map((m, i) => {
-        const Icon = icons[i];
+      {metrics.map((m, i) => {
+        const Icon = icons[m.key];
         const color = palette[i];
         const max = Math.max(1, ...m.points.map((n) => n ?? 0));
         const path = series(m.points, max, m.points.length);
@@ -72,20 +98,7 @@ export function Indicators({ metrics }: { metrics: Metric[] }) {
                 <Icon size={18} />
               </span>
               {m.title}
-              <details className="meta">
-                <summary aria-label={"Detalles de " + m.title}>
-                  <Info size={15} />
-                </summary>
-                <div>
-                  {m.source} · {m.unit}
-                  <br />
-                  Actualizado el {m.updated} (Madrid)
-                  <br />
-                  Cobertura de {m.coverage} días
-                  <br />
-                  Anterior {format(m.previous, m.rate)} · {m.priorCoverage} días
-                </div>
-              </details>
+              <Metadata m={m} />
             </div>
             <div className="metricBody">
               <div>
@@ -135,8 +148,33 @@ export function Indicators({ metrics }: { metrics: Metric[] }) {
     </div>
   );
 }
-export function Trend({ data }: { data: Summary }) {
-  const [index, set] = useState(0),
+export function Trend({
+  data,
+  withIndicators = false,
+}: {
+  data: Summary;
+  withIndicators?: boolean;
+}) {
+  const [index, set] = useState(0);
+  const chart = <DailyChart data={data} index={index} set={set} />;
+  if (!withIndicators) return chart;
+  return (
+    <div className="charts">
+      {chart}
+      <Indicators metrics={data.metrics.filter((_, i) => i !== index)} />
+    </div>
+  );
+}
+function DailyChart({
+  data,
+  index,
+  set,
+}: {
+  data: Summary;
+  index: number;
+  set: (index: number) => void;
+}) {
+  const [bars, setBars] = useState(true),
     [table, show] = useState(false),
     [hover, point] = useState<number | null>(null);
   const m = data.metrics[index],
@@ -144,12 +182,31 @@ export function Trend({ data }: { data: Summary }) {
   const count = Math.max(days.length, prior.length);
   const max = Math.max(1, ...[...m.points, ...m.prior].map((n) => n ?? 0));
   const scale = max > 100 ? Math.ceil(max / 400) * 400 : Math.ceil(max);
+  const barWidth = Math.min(28, (600 / (count - 1)) * 0.7);
   const current = series(m.points, scale, count);
+  const previous = series(m.prior, scale, count);
   return (
     <section className="panel trend">
       <div className="flex justify-between items-center flex-wrap gap-2">
-        <h2>{es.daily}</h2>
-        <div className="flex items-center gap-3">
+        <div>
+          <div className="metricTitle">
+            <h2>{m.title}</h2>
+            <Metadata m={m} />
+          </div>
+          <strong className="totalValue">{format(m.current, m.rate)}</strong>{" "}
+          <span
+            className={
+              m.delta.startsWith("-")
+                ? "negative"
+                : m.delta.startsWith("+")
+                  ? "positive"
+                  : ""
+            }
+          >
+            {m.delta}
+          </span>
+        </div>
+        <div className="chartActions">
           <select
             aria-label="Indicador de tendencia"
             value={index}
@@ -161,6 +218,15 @@ export function Trend({ data }: { data: Summary }) {
               </option>
             ))}
           </select>
+          {!table && (
+            <button
+              aria-label={bars ? "Ver líneas" : "Ver barras"}
+              title={bars ? "Ver líneas" : "Ver barras"}
+              onClick={() => setBars(!bars)}
+            >
+              {bars ? <ChartSpline size={17} /> : <ChartColumn size={17} />}
+            </button>
+          )}
           <button
             aria-label={table ? "Ver gráfico" : "Ver tabla diaria"}
             onClick={() => show(!table)}
@@ -250,9 +316,34 @@ export function Trend({ data }: { data: Summary }) {
                   <stop offset="1" stopColor="var(--plot)" stopOpacity=".01" />
                 </linearGradient>
               </defs>
-              <path d={current.area} fill="url(#fade)" />
+              {bars ? (
+                m.points.map((value, i) =>
+                  value === null ? null : (
+                    <rect
+                      key={i}
+                      x={(i * 600) / (count - 1) - barWidth / 2}
+                      y={180 - (value / scale) * 170}
+                      width={barWidth}
+                      height={(value / scale) * 170}
+                      fill="var(--plot)"
+                      opacity={hover === null || hover === i ? 1 : 0.6}
+                    />
+                  ),
+                )
+              ) : (
+                <path d={current.area} fill="url(#fade)" />
+              )}
               <path
-                d={series(m.prior, scale, count).line}
+                d={previous.line}
+                stroke="var(--surface)"
+                strokeWidth="4"
+                strokeDasharray="6 5"
+                strokeLinecap="round"
+                fill="none"
+                vectorEffect="non-scaling-stroke"
+              />
+              <path
+                d={previous.line}
                 strokeDasharray="6 5"
                 strokeLinecap="round"
                 stroke="var(--prior)"
@@ -260,15 +351,17 @@ export function Trend({ data }: { data: Summary }) {
                 fill="none"
                 vectorEffect="non-scaling-stroke"
               />
-              <path
-                d={current.line}
-                strokeLinecap="round"
-                stroke="var(--plot)"
-                strokeWidth="2.6"
-                strokeLinejoin="round"
-                fill="none"
-                vectorEffect="non-scaling-stroke"
-              />
+              {!bars && (
+                <path
+                  d={current.line}
+                  strokeLinecap="round"
+                  stroke="var(--plot)"
+                  strokeWidth="2.6"
+                  strokeLinejoin="round"
+                  fill="none"
+                  vectorEffect="non-scaling-stroke"
+                />
+              )}
             </svg>
             {hover !== null && (
               <div
@@ -331,54 +424,39 @@ export function Trend({ data }: { data: Summary }) {
 export function Channels({ data }: { data: Summary }) {
   const total = data.metrics[0].current;
 
-  const segments = data.channels.map((r, i) => {
-    const start =
-      (data.channels.slice(0, i).reduce((a, b) => a + (b.current ?? 0), 0) /
-        (total || 1)) *
-      100;
-    const end = start + ((r.current ?? 0) / (total || 1)) * 100;
-    return (
-      palette[i] +
-      " " +
-      start +
-      "% " +
-      (end - 0.45) +
-      "%, var(--surface) " +
-      (end - 0.45) +
-      "% " +
-      end +
-      "%"
-    );
-  });
   return (
     <section className="panel traffic">
       <h2>{es.traffic}</h2>
       {total ? (
-        <>
-          <div
-            className="ring"
-            style={{ background: "conic-gradient(" + segments.join(",") + ")" }}
-          >
-            <div>
-              <strong>{format(total)}</strong>
-              {es.sessions}
-            </div>
-          </div>
-          <ul>
-            {data.channels.map((r, i) => (
+        <ul>
+          {data.channels.map((r, i) => {
+            const percent =
+              r.current === null ? null : (r.current * 100) / total;
+            return (
               <li key={r.name}>
-                <i style={{ background: palette[i] }} />
-                {r.name}
-                <b>
+                <span>
+                  <i style={{ background: palette[i] }} />
+                  {r.name}
+                </span>
+                <b>{format(r.current)}</b>
+                <span>
                   {format(
-                    Math.round(((r.current ?? 0) * 1000) / total) / 10,
+                    percent === null ? null : Math.round(percent * 10) / 10,
                     true,
                   )}
-                </b>
+                </span>
+                <div aria-hidden="true">
+                  <div
+                    style={{
+                      width: (percent ?? 0) + "%",
+                      background: palette[i],
+                    }}
+                  />
+                </div>
               </li>
-            ))}
-          </ul>
-        </>
+            );
+          })}
+        </ul>
       ) : (
         <p>Sin datos de sesiones</p>
       )}

@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { Pool, type PoolClient } from "pg";
 import { createHmac } from "node:crypto";
 import { metricQuery } from "./sync";
-import { summarize, type Period } from "./metrics";
+import { summarizeWithDaily, type Period } from "./metrics";
 import { authGuard } from "./config";
 export const cookie = "intera-demo";
 export function auth() {
@@ -72,7 +72,7 @@ export async function querySummary(c: PoolClient, p: Period) {
     )
   ).rows as { source: import("./connectors/demo").Source; enabled: boolean }[];
   const disabled = connections.filter((r) => !r.enabled).map((r) => r.source);
-  return { summary: summarize(p, rows, disabled), connections };
+  return { ...summarizeWithDaily(p, rows, disabled), connections };
 }
 export async function audit(
   c: PoolClient,
