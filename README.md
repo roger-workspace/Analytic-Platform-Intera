@@ -62,7 +62,7 @@ Las pruebas del navegador regeneran el informe de diciembre y usan el buzón loc
 
 La aplicación está en inglés, con i18next y los textos compartidos en `src/messages.ts`. Un administrador local puede abrir **Live data** para ver el [panel independiente](http://127.0.0.1:3000/integraciones). La demo funciona sin cuentas externas. Se conservan las configuraciones de prueba, las importaciones y los informes existentes.
 
-GA4, Search Console y Brevo tienen adaptadores de lectura, carga inicial de 90 días, sincronización diaria, controles de autorización, comparativas y descargas. Todo acceso real queda desactivado por defecto. Consulta la [guía de activación](docs/integraciones.md) antes de preparar otro entorno. El despliegue web por sí solo no inicia el proceso privado.
+GA4, Search Console y Brevo tienen adaptadores de lectura, carga inicial de 90 días, sincronización diaria, controles de autorización, comparativas y descargas. Todo acceso real queda desactivado por defecto. Consulta la [guía de activación](docs/integraciones.md) antes de preparar otro entorno. Supabase Cron comprueba la cola cada 15 minutos. La función de Vercel solo recibe trabajo cuando hay fuentes autorizadas con cargas pendientes o se solicita una prueba técnica.
 
 ## Integraciones manuales
 
