@@ -4,12 +4,12 @@ import { demoLabel, format, type Summary } from "./metrics";
 const clean = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 const warnings = (s: Summary) =>
   s.warnings.length
-    ? ["Informe parcial", ...s.warnings]
-    : ["Cobertura completa"];
+    ? ["Partial report", ...s.warnings]
+    : ["Full coverage"];
 const sections = (s: Summary) => [
-  { title: "Páginas de entrada · GA4 · sesiones", rows: s.pages },
-  { title: "Campañas · Brevo · entregas", rows: s.campaigns },
-  { title: "Canales · GA4 · sesiones", rows: s.channels },
+  { title: "Landing pages · GA4 · sessions", rows: s.pages },
+  { title: "Campaigns · Brevo · deliveries", rows: s.campaigns },
+  { title: "Channels · GA4 · sessions", rows: s.channels },
 ];
 export async function pdf(s: Summary) {
   const doc = await PDFDocument.create();
@@ -39,7 +39,7 @@ export async function pdf(s: Summary) {
   text("INTERA   /   Marketing Intelligence Hub", 30, 805, 16, true, white);
   text(demoLabel, 445, 806, 10, true, white);
   text(
-    s.dates + "     ·     Comparado con el " + s.comparison,
+    s.dates + "     · Compared with " + s.comparison,
     30,
     771,
     12,
@@ -62,14 +62,14 @@ export async function pdf(s: Summary) {
   const xs = [30, 121, 207, 265, 321, 375, 430, 503];
   row(
     [
-      "Indicador",
-      "Fuente",
-      "Unidad",
-      "Actual",
-      "Anterior",
-      "Cambio",
-      "Días (act./ant.)",
-      "Actualizado",
+      "Metric",
+      "Source",
+      "Unit",
+      "Current",
+      "Previous",
+      "Change",
+      "Days (now/prev.)",
+      "Updated",
     ],
     xs,
     true,
@@ -92,7 +92,7 @@ export async function pdf(s: Summary) {
   for (const section of sections(s)) {
     y -= 13;
     const positions = [30, 300, 390, 490];
-    row([section.title, "Actual", "Anterior", "Cambio"], positions, true);
+    row([section.title, "Current", "Previous", "Change"], positions, true);
     section.rows.forEach((r) =>
       row([r.name, format(r.current), format(r.previous), r.delta], positions),
     );
@@ -105,7 +105,7 @@ export async function pdf(s: Summary) {
     }
   }
   text(
-    "Europe/Madrid    ·    pp = puntos porcentuales    ·    N/D = no disponible    ·    Versión 1",
+    "Europe/Madrid · pp = percentage points · N/A = unavailable · Version 1",
     30,
     28,
     9,
@@ -133,31 +133,31 @@ export async function xlsx(s: Summary) {
         cell.alignment = { vertical: "middle" };
       });
     }
-    header(["INTERA", demoLabel, s.dates, "Anterior", s.comparison]);
+    header(["INTERA", demoLabel, s.dates, "Previous", s.comparison]);
     return { tab, header };
   }
   const { tab, header } = sheet(
-    "Resumen",
+    "Overview",
     [28, 26, 27, 17, 28, 17, 16, 16, 24],
   );
   header([
-    "Indicador",
-    "Fuente",
-    "Unidad",
-    "Actual",
-    "Anterior",
-    "Cambio",
-    "Días",
-    "Días ant.",
-    "Actualizado (Madrid)",
+    "Metric",
+    "Source",
+    "Unit",
+    "Current",
+    "Previous",
+    "Change",
+    "Days",
+    "Prev. days",
+    "Updated (Madrid)",
   ]);
   for (const m of s.metrics) {
     const row = tab.addRow([
       m.title,
       m.source,
       m.unit,
-      m.current ?? "N/D",
-      m.previous ?? "N/D",
+      m.current ?? "N/A",
+      m.previous ?? "N/A",
       m.delta,
       m.coverage,
       m.priorCoverage,
@@ -167,24 +167,24 @@ export async function xlsx(s: Summary) {
   }
   for (const section of sections(s)) {
     tab.addRow([]);
-    header([section.title, "Actual", "Anterior", "Cambio"]);
+    header([section.title, "Current", "Previous", "Change"]);
     section.rows.forEach((r) =>
-      tab.addRow([r.name, r.current ?? "N/D", r.previous ?? "N/D", r.delta]),
+      tab.addRow([r.name, r.current ?? "N/A", r.previous ?? "N/A", r.delta]),
     );
   }
   tab.getColumn(1).width = 44;
   for (const msg of [
     ...warnings(s),
-    "pp = puntos porcentuales · N/D = no disponible",
+    "pp = percentage points · N/A = unavailable",
   ]) {
     const row = tab.addRow([msg]);
     tab.mergeCells(row.number, 1, row.number, 9);
     row.height = 18 * Math.ceil(msg.length / 110);
     row.getCell(1).alignment = { wrapText: true };
   }
-  const daily = sheet("Serie diaria", [24, 27, 26, 24, 28, 24]);
+  const daily = sheet("Daily series", [24, 27, 26, 24, 28, 24]);
   daily.header([
-    "Fecha (Madrid)",
+    "Date (Madrid)",
     ...s.metrics.map((m) => m.title + (m.rate ? " (%)" : "")),
   ]);
   for (const key of ["prior", "days"] as const) {
@@ -192,7 +192,7 @@ export async function xlsx(s: Summary) {
       daily.tab.addRow([
         day,
         ...s.metrics.map(
-          (m) => m[key === "prior" ? "prior" : "points"][i] ?? "N/D",
+          (m) => m[key === "prior" ? "prior" : "points"][i] ?? "N/A",
         ),
       ]),
     );

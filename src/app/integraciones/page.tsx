@@ -17,7 +17,7 @@ import { load, previewEnabled } from "./access";
 import { Refresh } from "./Refresh";
 import "./live.css";
 
-export const metadata = { title: "Integraciones | INTERA" };
+export const metadata = { title: "Live dashboard | INTERA" };
 export default async function IntegrationsPage({
   searchParams,
 }: {
@@ -38,21 +38,20 @@ export default async function IntegrationsPage({
         <Brand />
         <Link href="/?view=integrations" prefetch={false}>
           <ArrowLeft size={16} />
-          Volver a la demo
+          Back to demo
         </Link>
         <Theme />
       </header>
       <main>
         <div className="liveTitle">
-          <h1>Integraciones</h1>
+          <h1>Integrations</h1>
           <span>
             <ShieldCheck size={16} />
-            Solo lectura
+            Read only
           </span>
         </div>
         <p>
-          Espacio independiente para fuentes autorizadas. Los datos de
-          demostración y los CSV de prueba quedan fuera de esta vista.
+          Only approved accounts appear here. Demo data and CSV uploads stay separate.
         </p>
         <div className="liveGrid">
           {providers.map((provider) => {
@@ -78,25 +77,24 @@ export default async function IntegrationsPage({
                 <p>{spec.label}</p>
                 <strong
                   className={
-                    source?.note === "Sincronizada"
+                    source?.note === "Synced"
                       ? "positive"
                       : source
                         ? "negative"
                         : ""
                   }
                 >
-                  {source?.note ?? "Sin conexión autorizada"}
+                  {source?.note ?? "No authorized connection"}
                 </strong>
                 {source && (
                   <p>
-                    Última carga válida {source.success ?? "N/D"} · Datos hasta{" "}
-                    {source.through ?? "N/D"} · {spec.zone}
+                    Last successful sync {source.success ?? "N/A"} · Data through{" "}
+                    {source.through ?? "N/A"} · {spec.zone}
                   </p>
                 )}
                 {source?.status === "partial" && (
                   <p>
-                    Faltan {source.missing} días en la última consulta. Se
-                    conservan las lecturas anteriores disponibles.
+                    Missing {source.missing} days in the latest sync. Previous readings have been retained.
                   </p>
                 )}
               </article>
@@ -107,15 +105,13 @@ export default async function IntegrationsPage({
         {!sources.length ? (
           <section className="panel liveEmpty">
             <Database size={30} />
-            <h2>Sin datos reales todavía</h2>
+            <h2>No live data yet</h2>
             <p>
-              Cuando se autorice una cuenta y termine la primera sincronización,
-              aquí aparecerán sus métricas, la cobertura por fecha y las
-              descargas.
+              After you authorize an account and the first sync completes, you will see its metrics, daily coverage and downloads here.
             </p>
             <span>
               <Clock3 size={15} />
-              Actualización diaria prevista a las 09:00 de Madrid. Desactivada.
+              Daily sync at 09:00 Madrid time is off.
             </span>
           </section>
         ) : (
@@ -123,14 +119,14 @@ export default async function IntegrationsPage({
             <section className="panel">
               <form className="liveDates" method="get">
                 <label>
-                  Periodo
+                  Period
                   <select name="kind" defaultValue={p.kind}>
-                    <option value="week">Semana</option>
-                    <option value="month">Mes</option>
+                    <option value="week">Week</option>
+                    <option value="month">Month</option>
                   </select>
                 </label>
                 <label>
-                  Fecha del periodo
+                  Period date
                   <input
                     type="date"
                     name="date"
@@ -140,7 +136,7 @@ export default async function IntegrationsPage({
                     required
                   />
                 </label>
-                <button className="primary">Consultar</button>
+                <button className="primary">Apply</button>
               </form>
               <div className="liveTitle">
                 <h2>{report.dates}</h2>
@@ -162,7 +158,7 @@ export default async function IntegrationsPage({
                 )}
               </div>
               <p>
-                Comparado con {report.before}. Las cifras parciales incluyen
+                Compared with {report.before}. Las cifras parciales incluyen
                 solo los días disponibles. N/D indica datos no disponibles.
               </p>
             </section>
@@ -173,8 +169,7 @@ export default async function IntegrationsPage({
                   <h2>{spec.title}</h2>
                   {s.provider === "brevo" && (
                     <p>
-                      Resultados acumulados de campañas por fecha de envío en
-                      UTC.
+                      Cumulative campaign results by send date in UTC.
                     </p>
                   )}
                   <div className="liveGrid">
@@ -191,13 +186,12 @@ export default async function IntegrationsPage({
                           </strong>{" "}
                           {m.delta}
                           <p>
-                            Anterior {display(m.prior.value, m.rate)} ·
-                            Cobertura {m.current.coverage}/{p.days.length} días
+                            Previous {display(m.prior.value, m.rate)} · Coverage {m.current.coverage}/{p.days.length} days
                           </p>
-                          {!m.complete && <p>Comparación incompleta</p>}
+                          {!m.complete && <p>Incomplete comparison</p>}
                           {m.alert && (
                             <p className="negative">
-                              Caída de al menos un 20 %
+                              Down at least 20%
                             </p>
                           )}
                           <div className="liveBars" aria-hidden="true">
@@ -217,18 +211,18 @@ export default async function IntegrationsPage({
                     })}
                   </div>
                   <details>
-                    <summary>Datos diarios de {spec.title}</summary>
+                    <summary>Daily data for {spec.title}</summary>
                     <div
                       tabIndex={0}
                       role="region"
-                      aria-label={"Datos diarios de " + spec.title}
+                      aria-label={"Daily data for " + spec.title}
                       className="scroll"
                     >
                       <table>
                         <caption className="sr-only">{spec.title}</caption>
                         <thead>
                           <tr>
-                            <th scope="col">Fecha</th>
+                            <th scope="col">Date</th>
                             {s.readings.map((m) => (
                               <th key={m.name} scope="col">
                                 {m.name}

@@ -16,12 +16,12 @@ export function Password({ reset }: { reset: boolean }) {
           required
           minLength={reset ? 12 : 1}
           placeholder={
-            reset ? "Mínimo 12 caracteres" : "Introduce tu contraseña"
+            reset ? "At least 12 characters" : "Enter your password"
           }
         />
         <button
           type="button"
-          aria-label={show ? "Ocultar contraseña" : "Mostrar contraseña"}
+          aria-label={show ? "Hide password" : "Show password"}
           onClick={() => set(!show)}
         >
           {show ? <EyeOff size={19} /> : <Eye size={19} />}

@@ -6,7 +6,7 @@ export const providers = [
   "YouTube",
   "LinkedIn",
   "Webflow",
-  "Otra fuente",
+  "Other source",
 ];
 export const fields = [
   "sesiones",
@@ -39,29 +39,29 @@ export function parseCSV(text: string): Reading[] {
     row.split(delimiter).map((s) => s.trim().toLowerCase());
   if (columns(header).join(",") !== "fecha,metrica,valor")
     throw Error(
-      "Usa las columnas fecha, metrica y valor en ese orden, como en la plantilla.",
+      "Use the columns date, metric and value in that order, as in the template.",
     );
   if (!lines.length || lines.length > 500)
-    throw Error("Incluye entre 1 y 500 filas de datos.");
+    throw Error("Include between 1 and 500 rows of data.");
   const keys = new Set<string>();
   return lines.map((line, i) => {
     const values = columns(line);
     const [date, metric, amount] = values;
-    const row = "Fila " + (i + 2) + ". ";
-    if (values.length !== 3) throw Error(row + "Se necesitan tres columnas.");
+    const row = "Row " + (i + 2) + ". ";
+    if (values.length !== 3) throw Error(row + "Three columns are required.");
     if (
       !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
       !Number.isFinite(Date.parse(date)) ||
       new Date(date).toISOString().slice(0, 10) !== date
     )
-      throw Error(row + "Usa una fecha válida en formato AAAA-MM-DD.");
+      throw Error(row + "Use a valid date in YYYY-MM-DD format.");
     if (!fields.includes(metric))
-      throw Error(row + "Elige una métrica de la lista admitida.");
+      throw Error(row + "Choose a supported metric.");
     if (!/^\d{1,12}$/.test(amount))
-      throw Error(row + "Escribe un entero positivo o cero, sin separadores.");
+      throw Error(row + "Enter a whole number of zero or more without separators.");
     const key = date + metric;
     if (keys.has(key))
-      throw Error(row + "Ya hay un valor para esa fecha y métrica.");
+      throw Error(row + "This date and metric already have a value.");
     keys.add(key);
     return { date, metric, value: Number(amount) };
   });

@@ -17,5 +17,5 @@ export function authGuard() {
     !process.env.DOWNLOAD_SECRET ||
     !(local() || hosted())
   )
-    throw Error("Revisa la configuración de la demo");
+    throw Error("Check the demo configuration");
 }

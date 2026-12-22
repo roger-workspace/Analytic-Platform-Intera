@@ -17,15 +17,15 @@ export function Navigation({ children }: { children: ReactNode }) {
     compact.addEventListener("change", sync);
     return () => compact.removeEventListener("change", sync);
   }, []);
-  const label = collapsed ? "Expandir barra lateral" : "Contraer barra lateral";
+  const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
   return (
-    <nav aria-label="Principal" className={collapsed ? "collapsed" : ""}>
+    <nav aria-label="Main" className={collapsed ? "collapsed" : ""}>
       <button
         className="menuTrigger"
         type="button"
         popoverTarget="links"
         aria-controls="links"
-        aria-label="Menú"
+        aria-label="Menu"
       >
         <Menu aria-hidden="true" size={20} />
       </button>

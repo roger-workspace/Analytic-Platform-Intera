@@ -7,7 +7,7 @@ export const catalog = {
     auth: "OAuth 2.0",
     zone: "Europe/Madrid",
     metrics: ["sessions"],
-    label: "Sesiones",
+    label: "Sessions",
     lag: 1,
     revisit: 7,
   },
@@ -17,17 +17,17 @@ export const catalog = {
     auth: "OAuth 2.0",
     zone: "America/Los_Angeles",
     metrics: ["clicks", "impressions"],
-    label: "Clics e impresiones",
+    label: "Clicks and impressions",
     lag: 3,
     revisit: 10,
   },
   brevo: {
     title: "Brevo",
     icon: "brevo.svg",
-    auth: "Clave API",
+    auth: "API key",
     zone: "UTC",
     metrics: ["sent", "delivered"],
-    label: "Envíos y entregas de campañas",
+    label: "Campaign sends and deliveries",
     lag: 1,
     revisit: 14,
   },
@@ -43,14 +43,14 @@ export type Connector = {
   extract: (window: Window) => Promise<Point[]>;
 };
 export const failures = {
-  auth: "Autorización no válida o caducada",
-  permission: "Acceso denegado",
-  quota: "Límite de solicitudes alcanzado",
-  offline: "Proveedor no disponible",
-  invalid: "Respuesta incompleta o no válida",
-  config: "Falta configuración",
-  identity: "Cuenta o zona horaria incorrecta",
-  storage: "Error de almacenamiento",
+  auth: "Invalid or expired authorization",
+  permission: "Access denied",
+  quota: "Request limit reached",
+  offline: "Provider unavailable",
+  invalid: "Incomplete or invalid response",
+  config: "Configuration missing",
+  identity: "Incorrect account or time zone",
+  storage: "Storage error",
 };
 export class SyncError extends Error {
   constructor(readonly code: keyof typeof failures) {

@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 import { catalog } from "./model";
 import type { Report } from "./report";
 import { display } from "./report";
-const headers = ["Indicador", "Actual", "Anterior", "Cambio", "Días act./ant."];
+const headers = ["Metric", "Current", "Previous", "Change", "Days now/prev."];
 export async function workbook(r: Report) {
   const book = new ExcelJS.Workbook();
   for (const s of r.sources) {
@@ -11,39 +11,39 @@ export async function workbook(r: Report) {
     const sheet = book.addWorksheet(spec.title);
     sheet.columns = [28, 26, 26, 22, 22].map((width) => ({ width }));
     sheet.addRow(["INTERA", spec.title, spec.zone]);
-    sheet.addRow(["Periodo", r.dates, "Anterior", r.before]);
+    sheet.addRow(["Period", r.dates, "Previous", r.before]);
     sheet.addRow([
       s.note,
-      "Última carga",
-      s.success ?? "N/D",
-      "Hasta",
-      s.through ?? "N/D",
+      "Last sync",
+      s.success ?? "N/A",
+      "Through",
+      s.through ?? "N/A",
     ]);
     sheet.addRow(headers).font = { bold: true };
     for (const m of s.readings) {
       const row = sheet.addRow([
         m.name,
-        m.current.value ?? "N/D",
-        m.prior.value ?? "N/D",
+        m.current.value ?? "N/A",
+        m.prior.value ?? "N/A",
         m.delta,
         m.current.coverage + " / " + m.prior.coverage,
       ]);
       if (m.rate)
         for (const col of [2, 3]) row.getCell(col).numFmt = '0.00" %"';
     }
-    sheet.addRow(["Fecha", ...s.readings.map((m) => m.name)]).font = {
+    sheet.addRow(["Date", ...s.readings.map((m) => m.name)]).font = {
       bold: true,
     };
     r.period.days.forEach((day, i) =>
       sheet.addRow([
         day,
-        ...s.readings.map((m) => m.current.daily[i] ?? "N/D"),
+        ...s.readings.map((m) => m.current.daily[i] ?? "N/A"),
       ]),
     );
     if (s.provider === "brevo")
-      sheet.addRow(["Acumulados por fecha de envío de campaña (UTC)."]);
+      sheet.addRow(["Campaign totals by send date (UTC)."]);
     sheet.addRow([
-      "N/D indica datos no disponibles. Las cifras parciales incluyen solo días disponibles.",
+      "N/A indicates unavailable data. Partial figures include only available days.",
     ]);
   }
   return book.xlsx.writeBuffer();
@@ -64,7 +64,7 @@ export async function documentPDF(r: Report) {
   }
   line("INTERA  /  Integraciones", 20);
   y -= 32;
-  line(r.dates + "   ·   Comparado con " + r.before, 12);
+  line(r.dates + "   · Compared with " + r.before, 12);
   y -= 42;
   const row = (cells: string[]) => {
     cells.forEach((v, i) => line(v, 10, [30, 165, 270, 375, 465][i]));
@@ -76,10 +76,10 @@ export async function documentPDF(r: Report) {
     y -= 22;
     line(
       s.note +
-        "   ·   Última carga " +
-        (s.success ?? "N/D") +
-        "   ·   Hasta " +
-        (s.through ?? "N/D"),
+        "   · Last sync " +
+        (s.success ?? "N/A") +
+        "   · Through " +
+        (s.through ?? "N/A"),
     );
     y -= 24;
     row(headers);
@@ -92,13 +92,13 @@ export async function documentPDF(r: Report) {
         m.current.coverage + " / " + m.prior.coverage,
       ]);
     if (s.provider === "brevo") {
-      line("Acumulados por fecha de envío de campaña (UTC).");
+      line("Campaign totals by send date (UTC).");
       y -= 20;
     }
     y -= 24;
   }
   line(
-    "N/D indica datos no disponibles. Las cifras parciales incluyen solo días disponibles.",
+    "N/A indicates unavailable data. Partial figures include only available days.",
   );
   return doc.save();
 }

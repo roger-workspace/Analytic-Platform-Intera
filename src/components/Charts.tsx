@@ -59,17 +59,17 @@ function series(points: Metric["points"], max: number, count: number) {
 function Metadata({ m }: { m: Metric }) {
   return (
     <details className="meta">
-      <summary aria-label={"Detalles de " + m.title}>
+      <summary aria-label={"Details for " + m.title}>
         <Info size={15} />
       </summary>
       <div>
         {m.source} · {m.unit}
         <br />
-        Actualizado el {m.updated} (Madrid)
+        Updated on {m.updated} (Madrid)
         <br />
-        Cobertura de {m.coverage} días
+        Coverage {m.coverage} days
         <br />
-        Anterior {format(m.previous, m.rate)} · {m.priorCoverage} días
+        Previous {format(m.previous, m.rate)} · {m.priorCoverage} days
       </div>
     </details>
   );
@@ -221,7 +221,7 @@ function DailyChart({
         )}
         <div className="chartActions">
           <select
-            aria-label="Indicador de tendencia"
+            aria-label="Trend metric"
             value={index}
             onChange={(e) => set(+e.target.value)}
           >
@@ -233,15 +233,15 @@ function DailyChart({
           </select>
           {!overview && !table && (
             <button
-              aria-label={bars ? "Ver líneas" : "Ver barras"}
-              title={bars ? "Ver líneas" : "Ver barras"}
+              aria-label={bars ? "Show lines" : "Show bars"}
+              title={bars ? "Show lines" : "Show bars"}
               onClick={() => setBars(!bars)}
             >
               {bars ? <ChartSpline size={17} /> : <ChartColumn size={17} />}
             </button>
           )}
           <button
-            aria-label={table ? "Ver gráfico" : "Ver tabla diaria"}
+            aria-label={table ? "Show chart" : "Show daily table"}
             onClick={() => show(!table)}
           >
             {table ? <ChartSpline size={18} /> : <Table2 size={18} />}
@@ -258,14 +258,14 @@ function DailyChart({
         <div
           tabIndex={0}
           role="region"
-          aria-label="Datos diarios"
+          aria-label="Daily data"
           className="scroll"
         >
           <table>
             <caption className="sr-only">{m.title}</caption>
             <thead>
               <tr>
-                {["Fecha", es.current, "Fecha anterior", es.previous].map(
+                {["Date", es.current, "Previous date", es.previous].map(
                   (t) => (
                     <th key={t} scope="col">
                       {t}
@@ -277,9 +277,9 @@ function DailyChart({
             <tbody>
               {Array.from({ length: count }, (_, i) => (
                 <tr key={i}>
-                  <th scope="row">{days[i] || "N/D"}</th>
+                  <th scope="row">{days[i] || "N/A"}</th>
                   <td>{format(m.points[i] ?? null, m.rate)}</td>
-                  <td>{prior[i] || "N/D"}</td>
+                  <td>{prior[i] || "N/A"}</td>
                   <td>{format(m.prior[i] ?? null, m.rate)}</td>
                 </tr>
               ))}
@@ -290,7 +290,7 @@ function DailyChart({
         <figure
           aria-label={
             m.title +
-            " por día. Usa Ver tabla diaria para consultar los valores."
+            " per day. Select Show daily table to view the values."
           }
         >
           <div
@@ -471,7 +471,7 @@ export function Channels({ data }: { data: Summary }) {
           })}
         </ul>
       ) : (
-        <p>Sin datos de sesiones</p>
+        <p>No session data</p>
       )}
     </section>
   );

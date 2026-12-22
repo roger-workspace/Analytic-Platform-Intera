@@ -12,30 +12,30 @@ const invalid = (error: string, status = 400) =>
   Response.json({ error }, { status });
 
 export async function POST(req: Request) {
-  if (!sameOrigin(req)) return invalid("Origen no válido.", 403);
+  if (!sameOrigin(req)) return invalid("Invalid origin.", 403);
   return (
     (await authorized(async (c, user) => {
       if (user.role !== "admin")
-        return invalid("Se requiere Administración.", 403);
+        return invalid("Administrator access required.", 403);
       if (Number(req.headers.get("content-length")) > 16384)
-        return invalid("La configuración supera el tamaño permitido.", 413);
+        return invalid("The configuration exceeds the size limit.", 413);
       const data = await req.formData().catch(() => null);
-      if (!data) return invalid("Formulario no válido.");
+      if (!data) return invalid("Invalid form.");
       const action = data.get("action");
       if (action !== "create" && action !== "replace" && action !== "delete")
-        return invalid("Acción no válida.");
+        return invalid("Invalid action.");
       const id = action === "create" ? randomUUID() : String(data.get("id"));
       if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))
-        return invalid("Identificador no válido.");
+        return invalid("Invalid ID.");
       if (!(await apiInstalled(c)))
-        return invalid("Falta aplicar la migración de API.", 503);
+        return invalid("Apply the API migration first.", 503);
       if (action === "delete") {
         const result = await c.query(
           "delete from integration_setup.apis where org='demo' and id=$1",
           [id],
         );
         if (!result.rowCount)
-          return invalid("La configuración ya no existe.", 404);
+          return invalid("This configuration no longer exists.", 404);
       } else {
         const api =
           action === "create"
@@ -46,7 +46,7 @@ export async function POST(req: Request) {
                   [id],
                 )
               ).rows[0];
-        if (!api) return invalid("La configuración ya no existe.", 404);
+        if (!api) return invalid("This configuration no longer exists.", 404);
         if (typeof api === "string") return invalid(api);
         const value = data.get("credential");
         let credential = null;
@@ -57,12 +57,12 @@ export async function POST(req: Request) {
           const key = encryptionKey();
           if (!key)
             return invalid(
-              "El servidor aún no admite guardar credenciales.",
+              "Credential storage is unavailable.",
               503,
             );
           if (typeof value !== "string" || !/^[!-~]{1,4096}$/.test(value))
             return invalid(
-              "Introduce la clave o el token sin espacios ni prefijos, hasta 4096 caracteres.",
+              "Enter a key or token of up to 4096 characters without spaces or prefixes.",
             );
           credential = seal(key, api, value);
         }
@@ -81,7 +81,7 @@ export async function POST(req: Request) {
           );
           if (!result.rowCount)
             return invalid(
-              "Ya existe una API con ese nombre y plataforma.",
+              "An API with this name and platform already exists.",
               409,
             );
         } else {
@@ -93,6 +93,6 @@ export async function POST(req: Request) {
       }
       await audit(c, user, "api:" + action, id);
       return Response.json({ ok: true });
-    })) ?? invalid("Inicia sesión de nuevo.", 401)
+    })) ?? invalid("Sign in again.", 401)
   );
 }

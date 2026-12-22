@@ -68,15 +68,15 @@ function Preview({ rows }: { rows: Reading[] }) {
       className="scroll"
       tabIndex={0}
       role="region"
-      aria-label="Valores importados"
+      aria-label="Imported values"
     >
       <table>
-        <caption className="sr-only">Datos diarios</caption>
+        <caption className="sr-only">Daily data</caption>
         <thead>
           <tr>
-            <th scope="col">Fecha</th>
-            <th scope="col">Métrica</th>
-            <th scope="col">Valor</th>
+            <th scope="col">Date</th>
+            <th scope="col">Metric</th>
+            <th scope="col">Value</th>
           </tr>
         </thead>
         <tbody>
@@ -84,7 +84,7 @@ function Preview({ rows }: { rows: Reading[] }) {
             <tr key={row.date + row.metric}>
               <th scope="row">{row.date}</th>
               <td>{row.metric}</td>
-              <td>{row.value.toLocaleString("es-ES")}</td>
+              <td>{row.value.toLocaleString("en-GB")}</td>
             </tr>
           ))}
         </tbody>
@@ -118,13 +118,13 @@ function Editor({ action, record, availability }: EditorProps) {
     deleting = action === "delete";
   const title = creating
     ? !intro && api
-      ? "Configurar API"
+      ? "Configure API"
       : es.addIntegration
     : deleting
-      ? "Eliminar integración"
+      ? "Delete integration"
       : apiRecord
-        ? "Cambiar credencial"
-        : "Importar CSV";
+        ? "Replace credential"
+        : "Import CSV";
   const Icon = creating
     ? Plus
     : deleting
@@ -152,7 +152,7 @@ function Editor({ action, record, availability }: EditorProps) {
     if (!file) return;
     setPending(true);
     try {
-      if (file.size > maxBytes) throw Error("Elige un CSV de hasta 64 KB.");
+      if (file.size > maxBytes) throw Error("Choose a CSV file up to 64 KB.");
       const text = await file.text();
       setPreview(parseCSV(text));
       setCSV(text);
@@ -188,7 +188,7 @@ function Editor({ action, record, availability }: EditorProps) {
       setError(
         e instanceof Error
           ? e.message
-          : "No se pudo guardar. Vuelve a intentarlo.",
+          : "Could not save. Please try again.",
       );
       setPending(false);
       requestAnimationFrame(() =>
@@ -202,11 +202,11 @@ function Editor({ action, record, availability }: EditorProps) {
         className={creating ? "primary" : "secondary"}
         type="button"
         aria-haspopup="dialog"
-        aria-label={record ? title + " de " + record.name : undefined}
+        aria-label={record ? title + " for " + record.name : undefined}
         onClick={open}
       >
         <Icon size={16} />
-        {creating ? es.addIntegration : deleting ? "Eliminar" : title}
+        {creating ? es.addIntegration : deleting ? "Delete" : title}
       </button>
       <dialog
         className="manualDialog"
@@ -233,9 +233,9 @@ function Editor({ action, record, availability }: EditorProps) {
         {opened &&
           (intro ? (
             <div className="introSteps">
-              <p>Antes de empezar</p>
+              <p>Before you start</p>
               <fieldset className="integrationMethod">
-                <legend className="sr-only">Método de integración</legend>
+                <legend className="sr-only">Integration method</legend>
                 <input
                   type="radio"
                   id="method-csv"
@@ -247,7 +247,7 @@ function Editor({ action, record, availability }: EditorProps) {
                 />
                 <label htmlFor="method-csv">
                   <FileUp size={18} />
-                  Archivo CSV
+                  CSV file
                 </label>
                 <input
                   type="radio"
@@ -267,26 +267,21 @@ function Editor({ action, record, availability }: EditorProps) {
                 <>
                   <ol>
                     <li>
-                      Elige Brevo, Google Analytics 4, Search Console u otra
-                      plataforma.
+                      Select Brevo, Google Analytics 4, Search Console or another platform.
                     </li>
                     <li>
-                      Para una API personalizada, ten a mano su URL HTTPS y el
-                      método de autenticación.
+                      For a custom API, have the HTTPS URL and authentication method ready.
                     </li>
                     <li>
-                      Guarda la configuración. Podrás cambiar la credencial o
-                      eliminar la API después.
+                      Save the configuration. You can replace the credential or remove the API later.
                     </li>
                   </ol>
                   <p className="hint">
-                    Usa solo datos y credenciales de prueba. Guardar la API no
-                    conecta cuentas ni inicia la sincronización.
+                    Use test data only. Saving a configuration does not connect an account or start a sync.
                   </p>
                   {availability === "missing" && (
                     <p role="alert">
-                      Falta aplicar la migración 003 en este entorno para
-                      guardar APIs.
+                      Apply migration 003 in this environment to save APIs.
                     </p>
                   )}
                 </>
@@ -294,20 +289,17 @@ function Editor({ action, record, availability }: EditorProps) {
                 <>
                   <ol>
                     <li>
-                      Elige la plataforma y un nombre para reconocer la cuenta.
+                      Choose a platform and a name for the account.
                     </li>
                     <li>
-                      Prepara un CSV con la plantilla o añade los datos más
-                      adelante.
+                      Use the CSV template or add data later.
                     </li>
                     <li>
-                      Revisa la vista previa y guarda los datos en
-                      Integraciones.
+                      Review the preview and save your data in Integrations.
                     </li>
                   </ol>
                   <p className="hint">
-                    Usa datos de prueba sin información personal ni claves. La
-                    carga no inicia una sincronización automática.
+                    Use sample data without personal information or credentials. Uploading does not start automatic syncing.
                   </p>
                 </>
               )}
@@ -322,7 +314,7 @@ function Editor({ action, record, availability }: EditorProps) {
                       ref.current?.querySelector("h2")?.focus();
                     }}
                   >
-                    Continuar <ArrowRight size={16} />
+                    Continue <ArrowRight size={16} />
                   </button>
                 )}
               </div>
@@ -344,8 +336,7 @@ function Editor({ action, record, availability }: EditorProps) {
                     </p>
                     {deleting ? (
                       <p className="my-4">
-                        Se eliminará la configuración guardada y cualquier
-                        credencial asociada. Esta acción no se puede deshacer.
+                        This will permanently delete the saved setup and its associated credential.
                       </p>
                     ) : (
                       <Credential
@@ -361,7 +352,7 @@ function Editor({ action, record, availability }: EditorProps) {
                 <>
                   {creating ? (
                     <>
-                      <label htmlFor="manual-provider">Plataforma</label>
+                      <label htmlFor="manual-provider">Platform</label>
                       <select
                         required
                         name="provider"
@@ -369,18 +360,17 @@ function Editor({ action, record, availability }: EditorProps) {
                         defaultValue=""
                       >
                         <option value="" disabled>
-                          Selecciona una fuente
+                          Select a source
                         </option>
                         {providers.map((p) => (
                           <option key={p}>{p}</option>
                         ))}
                       </select>
                       <label htmlFor="manual-name">
-                        Nombre de la integración
+                        Integration name
                       </label>
                       <span id="name-hint">
-                        Por ejemplo, LinkedIn España. No introduzcas
-                        credenciales.
+                        For example, LinkedIn UK. Do not enter credentials.
                       </span>
                       <input
                         id="manual-name"
@@ -400,17 +390,15 @@ function Editor({ action, record, availability }: EditorProps) {
                   )}
                   {deleting ? (
                     <p className="my-4">
-                      Se eliminará esta integración y sus datos locales. Esta
-                      acción no se puede deshacer.
+                      This will permanently delete this integration and its local data.
                     </p>
                   ) : (
                     <>
                       <label htmlFor={heading + "-file"}>
-                        Archivo CSV {creating ? "(opcional)" : ""}
+                        CSV file {creating ? "(optional)" : ""}
                       </label>
                       <span id={heading + "-hint"}>
-                        Hasta 500 filas y 64 KB. Usa un recuento diario por
-                        métrica.
+                        Up to 500 rows and 64 KB. Use one daily count per metric.
                       </span>
                       <input
                         type="file"
@@ -427,25 +415,23 @@ function Editor({ action, record, availability }: EditorProps) {
                         onChange={(e) => load(e.target.files?.[0])}
                       />
                       <details className="format">
-                        <summary>Formato y plantilla</summary>
+                        <summary>Format and template</summary>
                         <p>
-                          Guarda el archivo en UTF-8. Separa las columnas con
-                          comas o puntos y coma. Pon la fecha en formato
-                          AAAA-MM-DD y un valor entero de cero o más.
+                          Save the file in UTF-8. Separate columns with commas or semicolons. Use YYYY-MM-DD dates and non-negative whole numbers.
                         </p>
-                        <p>Métricas admitidas</p>
+                        <p>Supported metrics</p>
                         <p>{fields.join(", ")}.</p>
                         <Sample />
                       </details>
                       {preview.length > 0 && (
                         <>
-                          <h3>Vista previa · {rowCount(preview.length)}</h3>
+                          <h3>Preview · {rowCount(preview.length)}</h3>
                           <Preview rows={preview} />
                         </>
                       )}
                       {action === "import" && !!record.readings.length && (
                         <p className="warning">
-                          Al guardar se sustituirán los datos anteriores (
+                          Saving will replace the previous data (
                           {rowCount(record.readings.length)}).
                         </p>
                       )}
@@ -465,7 +451,7 @@ function Editor({ action, record, availability }: EditorProps) {
                   disabled={pending}
                   onClick={() => ref.current?.close()}
                 >
-                  Cancelar
+                  Cancel
                 </button>
                 <button
                   type="submit"
@@ -473,16 +459,16 @@ function Editor({ action, record, availability }: EditorProps) {
                   disabled={pending || invalidFile}
                 >
                   {pending
-                    ? "Procesando…"
+                    ? "Processing…"
                     : deleting
-                      ? "Confirmar eliminación"
+                      ? "Confirm deletion"
                       : api
                         ? creating
-                          ? "Guardar API"
-                          : "Guardar credencial"
+                          ? "Save API"
+                          : "Save credential"
                         : creating
-                          ? "Guardar integración"
-                          : "Guardar datos"}
+                          ? "Save integration"
+                          : "Save data"}
                 </button>
               </div>
             </form>
@@ -499,7 +485,7 @@ function Sample() {
       href={"data:text/csv;charset=utf-8," + encodeURIComponent(template)}
     >
       <Download size={16} />
-      Descargar plantilla
+      Download template
     </a>
   );
 }
@@ -512,7 +498,7 @@ export function AddIntegration({
 }
 type Connection = { source: string; enabled: boolean };
 function rowCount(count: number) {
-  return count === 1 ? "1 fila" : count + " filas";
+  return count === 1 ? "1 row" : count + " rows";
 }
 export function Integrations({
   connections,
@@ -528,12 +514,12 @@ export function Integrations({
   saved?: string;
 }) {
   const messages: Record<string, string> = {
-    "api-create": "API guardada. La sincronización sigue desactivada.",
-    "api-delete": "Configuración de API eliminada.",
-    "api-replace": "Credencial actualizada.",
-    create: "Integración guardada.",
-    import: "Datos actualizados.",
-    delete: "Integración eliminada.",
+    "api-create": "API saved. Sync remains off.",
+    "api-delete": "API configuration deleted.",
+    "api-replace": "Credential updated.",
+    create: "Integration saved.",
+    import: "Data updated.",
+    delete: "Integration deleted.",
   };
   return (
     <div className="integrations">
@@ -548,11 +534,9 @@ export function Integrations({
             <BookOpen size={22} />
           </div>
           <div>
-            <h2>Cómo añadir una integración</h2>
+            <h2>How to add an integration</h2>
             <p>
-              Importa datos con un archivo CSV o configura la API de una
-              plataforma. Ambos métodos se mantienen separados del resumen de
-              demostración.
+              Import a CSV or save an API configuration. Both are separate from the demo overview.
             </p>
           </div>
           <Sample />
@@ -570,7 +554,7 @@ export function Integrations({
                     <h3>{r.name}</h3>
                     <p>
                       {r.provider === "custom"
-                        ? "API personalizada"
+                        ? "Custom API"
                         : apiProviders[r.provider]}{" "}
                       · {r.target}
                     </p>
@@ -578,9 +562,9 @@ export function Integrations({
                       {authNames[r.auth]}
                       {r.header && " (" + r.header + ")"} ·{" "}
                       {r.auth === "oauth"
-                        ? "Autorización pendiente"
-                        : "Sin verificar"}{" "}
-                      · Sin sincronizar
+                        ? "Pending authorization"
+                        : "Unverified"}{" "}
+                      · Not synced
                     </p>
                   </div>
                 </div>
@@ -609,7 +593,7 @@ export function Integrations({
                       {r.provider} ·{" "}
                       {r.readings.length
                         ? rowCount(r.readings.length)
-                        : "Pendiente de datos"}
+                        : "Awaiting data"}
                     </p>
                   </div>
                 </div>
@@ -622,7 +606,7 @@ export function Integrations({
                 <details>
                   <summary>
                     <Table2 size={16} />
-                    Ver datos
+                    View data
                   </summary>
                   <Preview rows={r.readings} />
                 </details>
@@ -632,7 +616,7 @@ export function Integrations({
         </section>
       )}
       <section>
-        <h2>Fuentes de demostración</h2>
+        <h2>Demo sources</h2>
         <div className="sourceList">
           {connections.map((r) => {
             return (
@@ -644,7 +628,7 @@ export function Integrations({
                   </h3>
                 </div>
                 <p className={r.enabled ? "connected" : ""}>
-                  {r.enabled ? "Conectado" : "Sin conectar"} · Simulación local
+                  {r.enabled ? "Connected" : "Disconnected"} · Simulation
                 </p>
                 {admin && (
                   <form
@@ -658,7 +642,7 @@ export function Integrations({
                       value={String(!r.enabled)}
                       className="secondary"
                     >
-                      {r.enabled ? "Desconectar" : "Conectar"}
+                      {r.enabled ? "Disconnect" : "Connect"}
                     </button>
                   </form>
                 )}

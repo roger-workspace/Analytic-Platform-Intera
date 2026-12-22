@@ -7,7 +7,7 @@ import { signIn, recover, reset } from "../actions";
 import { hosted } from "@/server/config";
 import { Brand, Demo } from "@/components/Brand";
 import { Password } from "@/components/Password";
-export const metadata = { title: "Acceso | INTERA" };
+export const metadata = { title: "Sign in | INTERA" };
 const modes = {
   login: {
     title: es.login,
@@ -61,10 +61,10 @@ export default async function Login({
           {error && (
             <p role="alert">
               {step === "login"
-                ? "El correo o la contraseña no son válidos."
+                ? "Incorrect email or password."
                 : step === "recover"
-                  ? "No se pudo solicitar el código. Inténtalo más tarde."
-                  : "Revisa el código o solicita otro nuevo."}
+                  ? "Could not request the code. Try again later."
+                  : "Check your code or request a new one."}
             </p>
           )}
           {changed && <p role="status">{es.updated}</p>}

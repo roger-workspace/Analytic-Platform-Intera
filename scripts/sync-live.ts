@@ -2,22 +2,25 @@ import pg from "pg";
 import { googleConnector } from "../src/server/connectors/live/google";
 import { brevoConnector } from "../src/server/connectors/live/brevo";
 import { client, sleep } from "../src/server/connectors/live/http";
-import { check, type Account } from "../src/server/connectors/live/model";
-import { synchronize, due } from "../src/server/connectors/live/worker";
+import { check } from "../src/server/connectors/live/model";
+import { synchronize, type ScheduledSource } from "../src/server/connectors/live/worker";
 
 // Installed only on the private scheduler. Never load .env.local or .env.online here.
+import {reveal} from "../src/server/connectors/live/credentials";
 const env = process.env;
-function connector({ provider, account }: Account) {
+function connector(source:ScheduledSource) {
+  const {provider,account,api_id,sealed}=source;
+  const token=api_id ? reveal({provider,account,api_id},sealed!) : null;
   const request = client(fetch);
   if (provider === "brevo")
-    return brevoConnector(account, env.LIVE_BREVO_KEY ?? "", request);
+    return brevoConnector(account, token ?? env.LIVE_BREVO_KEY ?? "", request);
   return googleConnector(
     provider,
     account,
     {
       clientId: env.LIVE_GOOGLE_CLIENT_ID ?? "",
       clientSecret: env.LIVE_GOOGLE_CLIENT_SECRET ?? "",
-      refreshToken:
+      refreshToken: token ??
         (provider === "ga4"
           ? env.LIVE_GA4_REFRESH_TOKEN
           : env.LIVE_SEARCH_REFRESH_TOKEN) ?? "",
@@ -43,10 +46,6 @@ async function run() {
       /^intera_worker(?:\.[a-z0-9]+)?$/.test(target.username),
     "config",
   );
-  if (!due(now)) {
-    console.log("Pendiente de las 09:00 de Madrid.");
-    return;
-  }
   const db = new pg.Client({
     connectionString: target.href,
     connectionTimeoutMillis: 10000,

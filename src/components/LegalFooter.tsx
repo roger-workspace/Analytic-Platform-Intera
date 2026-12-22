@@ -1,7 +1,7 @@
 const policies = [
-  ["legal-notice", "Aviso legal"],
-  ["privacy-policy", "Política de privacidad"],
-  ["cookies-policy", "Política de cookies"],
+  ["legal-notice", "Legal notice"],
+  ["privacy-policy", "Privacy policy"],
+  ["cookies-policy", "Cookie policy"],
 ] as const;
 
 export function LegalFooter() {
@@ -14,14 +14,14 @@ export function LegalFooter() {
             <a
               href={"https://www.intera-group.com/legal/" + slug}
               hrefLang="en"
-              lang="es"
+              lang="en"
               target="_blank"
               rel="noopener noreferrer"
             >
               {title}
               <span className="sr-only">
                 {" "}
-                (en inglés, se abre en otra pestaña)
+                (opens in a new tab)
               </span>
             </a>
           </li>

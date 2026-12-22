@@ -1,15 +1,15 @@
 import { catalog } from "./server/connectors/live/model";
 
 export const apiProviders = {
-  custom: "Otra plataforma",
+  custom: "Other platform",
   brevo: catalog.brevo.title,
   ga4: catalog.ga4.title,
   search: catalog.search.title,
 };
 export type ApiProvider = keyof typeof apiProviders;
 export const authNames = {
-  key: "Clave API",
-  bearer: "Token Bearer",
+  key: "API key",
+  bearer: "Bearer token",
   oauth: "OAuth 2.0",
 };
 export type ApiIntegration = {

@@ -136,7 +136,7 @@ export default async function Home({
     <Breakdown title={es.pages} unit={es.sessions} rows={s.pages} />
   );
   const campaigns = (
-    <Breakdown title={es.campaigns} unit="Entregas" rows={s.campaigns} />
+    <Breakdown title={es.campaigns} unit="Deliveries" rows={s.campaigns} />
   );
   return (
     <div className={view === "overview" ? "workspace home" : "workspace"}>
@@ -150,11 +150,11 @@ export default async function Home({
             <span>/</span>Marketing Hub<span>/</span>intera-group.com
           </span>
           <Navigation>
-            <span className="groupName">Análisis</span>
+            <span className="groupName">Analytics</span>
             {items.map(([id, text, Icon]) => (
               <div key={id}>
                 {id === "integrations" && (
-                  <span className="groupName">Gestión</span>
+                  <span className="groupName">Manage</span>
                 )}
                 <a
                   title={text}
@@ -169,7 +169,7 @@ export default async function Home({
             ))}
             <section className="sourceHealth">
               <p>
-                Fuentes activas{" "}
+                Active sources{" "}
                 <b>
                   {connections.filter((c) => c.enabled).length}/
                   {connections.length}
@@ -179,7 +179,7 @@ export default async function Home({
                 <p key={c.source}>
                   {c.source}{" "}
                   <span className={c.enabled ? "on" : "off"}>
-                    {c.enabled ? "Activa" : "Inactiva"}
+                    {c.enabled ? "Active" : "Inactive"}
                   </span>
                 </p>
               ))}
@@ -215,7 +215,7 @@ export default async function Home({
             {dated && (
               <p>
                 <ArrowLeftRight size={14} />
-                Comparado con el {s.comparison}
+                Compared with {s.comparison}
               </p>
             )}
           </div>
@@ -232,7 +232,7 @@ export default async function Home({
         {dated && s.warnings.length > 0 && (
           <div className="warning">
             <TriangleAlert size={18} />
-            Informe parcial · {s.warnings.join(" · ")}
+            Partial report · {s.warnings.join(" · ")}
           </div>
         )}
 
@@ -275,34 +275,34 @@ export default async function Home({
         {view === "reports" && (
           <section className="panel">
             <h2>
-              Informe {period.kind === "week" ? "semanal" : "mensual"} ·{" "}
+              Report {period.kind === "week" ? "semanal" : "mensual"} ·{" "}
               {s.dates}
             </h2>
             <p className="my-4" role="status">
               {links.length
                 ? params.done
-                  ? "Informe generado."
-                  : "Disponible para descargar."
-                : "Sin informe para esta selección."}
+                  ? "Report generated."
+                  : "Available for download."
+                : "No report for this selection."}
             </p>
             <div
               className="scroll"
               tabIndex={0}
               role="region"
-              aria-label="Indicadores"
+              aria-label="Metrics"
             >
               <table>
-                <caption className="sr-only">Resumen del informe</caption>
+                <caption className="sr-only">Report summary</caption>
                 <thead>
                   <tr>
                     {[
-                      "Indicador",
+                      "Metric",
                       es.source,
                       es.current,
                       es.previous,
                       es.change,
-                      "Días",
-                      "Actualizado (Madrid)",
+                      "Days",
+                      "Updated (Madrid)",
                     ].map((t) => (
                       <th key={t} scope="col">
                         {t}
@@ -344,9 +344,9 @@ export default async function Home({
         )}
         {view === "admin" && (
           <section className="panel">
-            <h2>Permisos del equipo</h2>
+            <h2>Team permissions</h2>
             <p className="my-4">
-              Tu rol es {roles[role]}. Las invitaciones de prueba se gestionan
+              Your role is {roles[role]}. Las invitaciones de prueba se gestionan
               con el script local.
             </p>
             {Object.values(roles).map((r, i) => (
@@ -354,16 +354,16 @@ export default async function Home({
                 <b>{r}</b> ·{" "}
                 {
                   [
-                    "Consultar y descargar",
-                    "Generar informes",
-                    "Generar informes y gestionar plantillas cuando estén disponibles",
-                    "Gestionar accesos y conexiones",
+                    "View and download",
+                    "Generate reports",
+                    "Generate reports and manage templates when available",
+                    "Manage access and connections",
                   ][i]
                 }
               </p>
             ))}
             <Link className="secondary mt-4" href="/?view=integrations">
-              Gestionar conexiones
+              Manage connections
             </Link>
           </section>
         )}

@@ -14,24 +14,24 @@ const identifiers = {
 };
 const targets = {
   custom: [
-    "URL de la API",
+    "API URL",
     "https://api.ejemplo.com/v1",
-    "Usa la dirección HTTPS sin claves ni parámetros.",
+    "Use an HTTPS URL without keys or query parameters.",
   ],
   brevo: [
-    "ID de cuenta de Brevo",
+    "Brevo account ID",
     "123456",
-    "Usa el ID numérico de usuario de la cuenta.",
+    "Enter the numeric user ID for this account.",
   ],
   ga4: [
-    "ID de propiedad de GA4",
+    "GA4 property ID",
     "123456789",
-    "Usa el ID numérico de propiedad, sin el prefijo G-.",
+    "Use the numeric property ID, without the G- prefix.",
   ],
   search: [
-    "Propiedad de Search Console",
+    "Search Console property",
     "sc-domain:ejemplo.com",
-    "Introduce el dominio con sc-domain: o la URL HTTPS de la propiedad.",
+    "Enter a domain with the sc-domain: prefix or the HTTPS property URL.",
   ],
 };
 
@@ -39,9 +39,9 @@ export function Credential({ id, bearer }: { id: string; bearer: boolean }) {
   const [visible, setVisible] = useState(false);
   return (
     <>
-      <label htmlFor={id}>{bearer ? "Token Bearer" : "Clave API"}</label>
+      <label htmlFor={id}>{bearer ? "Bearer token" : "API key"}</label>
       <span id={id + "-hint"}>
-        Usa solo una credencial ficticia{bearer && " sin el prefijo Bearer"}. Se
+        Use test credentials only{bearer && " without the Bearer prefix"}. Se
         guardará cifrada.
       </span>
       <div className="apiCredential">
@@ -57,7 +57,7 @@ export function Credential({ id, bearer }: { id: string; bearer: boolean }) {
         />
         <button
           type="button"
-          aria-label="Mostrar credencial"
+          aria-label="Show credential"
           aria-pressed={visible}
           onClick={() => setVisible(!visible)}
         >
@@ -79,7 +79,7 @@ export function ApiFields({ keysEnabled }: { keysEnabled: boolean }) {
   const numeric = provider === "brevo" || provider === "ga4";
   return (
     <>
-      <label htmlFor="api-provider">Plataforma</label>
+      <label htmlFor="api-provider">Platform</label>
       <select
         name="provider"
         id="api-provider"
@@ -94,18 +94,17 @@ export function ApiFields({ keysEnabled }: { keysEnabled: boolean }) {
       </select>
       {!keysEnabled && (
         <p className="hint">
-          Solo puedes preparar OAuth. Para guardar claves o tokens falta
-          configurar el cifrado en el servidor.
+          Only OAuth setup is available. The server needs an encryption key to store credentials.
         </p>
       )}
-      <label htmlFor="api-name">Nombre de la integración</label>
+      <label htmlFor="api-name">Integration name</label>
       <input
         id="api-name"
         name="name"
         required
         minLength={2}
         maxLength={70}
-        placeholder="Por ejemplo, CRM España"
+        placeholder="For example, UK CRM"
         autoComplete="off"
       />
       <label htmlFor="api-target">{label}</label>
@@ -125,7 +124,7 @@ export function ApiFields({ keysEnabled }: { keysEnabled: boolean }) {
       />
       {provider === "custom" && (
         <>
-          <label htmlFor="api-auth">Autenticación</label>
+          <label htmlFor="api-auth">Authentication</label>
           <select
             id="api-auth"
             name="auth"
@@ -144,7 +143,7 @@ export function ApiFields({ keysEnabled }: { keysEnabled: boolean }) {
           </select>
           {method === "key" && (
             <>
-              <label htmlFor="api-header">Cabecera de la clave</label>
+              <label htmlFor="api-header">API key header</label>
               <input
                 {...identifiers}
                 id="api-header"
@@ -160,7 +159,7 @@ export function ApiFields({ keysEnabled }: { keysEnabled: boolean }) {
       {method === "oauth" ? (
         <p className="hint">
           OAuth 2.0 requiere autorización en{" "}
-          {provider === "custom" ? "la plataforma" : "Google"}. Este paso solo
+          {provider === "custom" ? "the platform" : "Google"}. Este paso solo
           guarda la configuración. La autorización queda pendiente.
         </p>
       ) : (

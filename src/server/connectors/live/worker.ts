@@ -11,7 +11,8 @@ import {
   check,
 } from "./model";
 
-type Factory = (source: Account) => Connector;
+export type ScheduledSource=Account & {api_id:string|null; sealed:Buffer|null; revision:string; requested:string|null};
+type Factory = (source: ScheduledSource) => Connector;
 export function due(now: Date) {
   const hh = Number(
     new Intl.DateTimeFormat("en-GB", {
@@ -25,8 +26,8 @@ export function due(now: Date) {
 export async function synchronize(db: Client, make: Factory, now: Date) {
   const runDay = dayIn(now, "Europe/Madrid");
   const results: Record<string, string> = {};
-  const { rows } = await db.query<Account>(
-    "select provider,account from intera_live.sources where enabled order by provider",
+  const { rows } = await db.query<ScheduledSource>(
+    "select provider,account,api_id,sealed,revision,requested_at::text as requested from intera_live.sources where enabled and ($1 or requested_at is not null) order by requested_at nulls last,provider",[due(now)],
   );
   for (const source of rows) {
     const { provider, account } = source;
@@ -48,16 +49,16 @@ export async function synchronize(db: Client, make: Factory, now: Date) {
       const history = (
         await db.query(
           `select max(end_day) filter(where status<>'error')::text as last,
- max(status) filter(where run_day=$3) as today,max(attempts) filter(where run_day=$3) as attempts
+ max(status) filter(where run_day=$3 and (finished_at at time zone 'Europe/Madrid')::time >= time '09:00') as today,max(attempts) filter(where run_day=$3) as attempts
  from intera_live.runs where provider=$1 and account=$2`,
           [...key, runDay],
         )
       ).rows[0];
-      if (history.today && history.today !== "error") {
+      if (!source.requested && history.today && history.today !== "error") {
         results[provider] = "done";
         continue;
       }
-      if (history.attempts >= 3) {
+      if (!source.requested && history.attempts >= 3) {
         results[provider] = "exhausted";
         continue;
       }
@@ -67,8 +68,13 @@ export async function synchronize(db: Client, make: Factory, now: Date) {
         missing: number | null,
         error: string | null,
         points: Point[] = [],
-      ) =>
-        db.query(
+      ) => {
+        await db.query("begin");
+        try {
+          // A disconnect or credential replacement during I/O invalidates this result.
+          const current=await db.query("select 1 from intera_live.sources where enabled and provider=$1 and account=$2 and revision=$3 for update",[...key,source.revision]);
+          if(!current.rowCount){await db.query("rollback");return false;}
+          await db.query(
           `with updated as (insert into intera_live.points(provider,account,day,metric,value)
  select $1,$2,day,metric,value from jsonb_to_recordset($9::jsonb) as p(day date,metric text,value bigint)
  on conflict(provider,account,day,metric) do update set value=excluded.value, fetched_at=clock_timestamp())
@@ -87,6 +93,11 @@ export async function synchronize(db: Client, make: Factory, now: Date) {
             JSON.stringify(points),
           ],
         );
+         if(source.requested)await db.query("update intera_live.sources set requested_at=null where provider=$1 and requested_at=$2::timestamptz",[provider,source.requested]);
+          await db.query("commit");
+          return true;
+        }catch(e){await db.query("rollback");throw e}
+      };
       let writing = false;
       try {
         const connector = make(source);
@@ -96,13 +107,11 @@ export async function synchronize(db: Client, make: Factory, now: Date) {
         writing = true;
         // A single atomic upsert protects previous readings when a day is omitted.
         const state = missing ? "partial" : "ok";
-        await save(state, missing, null, points);
-        results[provider] = state;
+        results[provider] = await save(state, missing, null, points) ? state : "cancelled";
       } catch (e) {
         const code =
           e instanceof SyncError ? e.code : writing ? "storage" : "offline";
-        await save("error", null, code);
-        results[provider] = "error";
+        results[provider] = await save("error", null, code) ? "error" : "cancelled";
       }
     } finally {
       await db.query("select pg_advisory_unlock(hashtext($1))", [lock]);

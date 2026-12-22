@@ -93,14 +93,12 @@ export function Export({ links }: { links: string[] }) {
               {es.downloadExcel}
             </a>
             <p className="mt-4">
-              Enlaces válidos durante 15 minutos. Actualiza la página para
-              renovarlos.
+              Links expire in 15 minutes. Refresh the page to renew them.
             </p>
           </>
         ) : (
           <p>
-            No hay un informe autorizado para estos datos. Solicita a Dirección
-            que lo genere en Informes.
+            No approved report is available. Ask a director to generate one in Reports.
           </p>
         )}
       </dialog>

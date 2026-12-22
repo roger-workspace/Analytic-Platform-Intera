@@ -38,12 +38,12 @@ type SourceStatus = {
   latest: string | null;
 };
 const names = {
-  sessions: "Sesiones",
-  clicks: "Clics",
-  impressions: "Impresiones",
-  sent: "Envíos",
-  delivered: "Entregas",
-  ctr: "CTR orgánico",
+  sessions: "Sessions",
+  clicks: "Clicks",
+  impressions: "Impressions",
+  sent: "Sends",
+  delivered: "Deliveries",
+  ctr: "Organic CTR",
 };
 type Measure = Metric | "ctr";
 export function summarizeLive(
@@ -84,7 +84,7 @@ export function summarizeLive(
       prior = summarize(p.prior);
     const complete =
       current.coverage === p.days.length && prior.coverage === p.prior.length;
-    const delta = complete ? change(current.value, prior.value, rate) : "N/D";
+    const delta = complete ? change(current.value, prior.value, rate) : "N/A";
     const alert =
       source.status === "ok" &&
       complete &&
@@ -102,12 +102,12 @@ export function summarizeLive(
   const note = source.error
     ? failures[source.error]
     : !source.success
-      ? "Pendiente de la primera carga"
+      ? "Waiting for first sync"
       : stale
-        ? "Actualización atrasada"
+        ? "Sync overdue"
         : source.status === "partial"
-          ? "Carga parcial"
-          : "Sincronizada";
+          ? "Partial sync"
+          : "Synced";
   return { ...source, note, stale, readings };
 }
 
@@ -126,7 +126,7 @@ export async function readReport(db: ClientBase, p: Period) {
  from intera_live.sources s
  left join lateral (select * from intera_live.runs where provider=s.provider order by run_day desc limit 1) r on true
  left join lateral (select * from intera_live.runs where provider=s.provider and status<>'error' order by run_day desc limit 1) good on true
- order by s.provider`);
+ where s.enabled order by s.provider`);
     const points = (
       await db.query<Point & { provider: Provider }>(
         `select provider,day::text,metric,value::float8 from intera_live.points

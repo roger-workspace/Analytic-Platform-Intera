@@ -3,11 +3,12 @@ import { scopes } from "./google";
 import { check } from "./model";
 import { record, type RequestJSON } from "./http";
 
+export type GoogleApp={clientId:string;clientSecret:string;redirectUri:string};
 // Private provisioning boundary. Only the URL is safe to send to a browser.
 // The caller holds complete() in the initiating server session for one use.
 export function prepareGoogleConsent(
   provider: keyof typeof scopes,
-  app: { clientId: string; clientSecret: string; redirectUri: string },
+  app: GoogleApp,
   sessionId: string,
   request: RequestJSON,
   storeRefreshToken: (
@@ -15,6 +16,19 @@ export function prepareGoogleConsent(
     token: string,
   ) => Promise<void>,
 ) {
+  const {url,state,verifier}=beginConsent(provider,app, sessionId);
+  const expires=Date.now()+5*60000;
+  let consumed=false;
+  return {url,
+    async complete(session: string, query: URLSearchParams) {
+      check(session===sessionId && !consumed && Date.now()<expires && query.get("state")===state,"auth");
+      consumed=true;
+      await storeRefreshToken(provider,await exchangeCode(provider,app,request,verifier,query));
+    }
+  };
+}
+
+export function beginConsent(provider:keyof typeof scopes,app:GoogleApp,sessionId:string){
   const callback = new URL(app.redirectUri);
   check(
     sessionId &&
@@ -41,19 +55,10 @@ export function prepareGoogleConsent(
     code_challenge_method: "S256",
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
   }).toString();
-  const expires = Date.now() + 5 * 60000;
-  let consumed = false;
-  return {
-    url: start.href,
-    async complete(session: string, query: URLSearchParams) {
-      check(
-        session === sessionId &&
-          !consumed &&
-          Date.now() < expires &&
-          query.get("state") === state,
-        "auth",
-      );
-      consumed = true;
+  return {url:start.href,state,verifier};
+}
+
+export async function exchangeCode(provider:keyof typeof scopes, app: GoogleApp, request:RequestJSON, verifier:string, query:URLSearchParams) {
       const code = query.get("code");
       check(code && !query.has("error"), "auth");
       const body = new URLSearchParams({
@@ -79,7 +84,5 @@ export function prepareGoogleConsent(
         typeof grant.refresh_token === "string" && grant.refresh_token,
         "auth",
       );
-      await storeRefreshToken(provider, grant.refresh_token);
-    },
-  };
+ return grant.refresh_token;
 }

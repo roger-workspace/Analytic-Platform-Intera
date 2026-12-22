@@ -13,12 +13,12 @@ import { es } from "@/messages";
 
 const groups = {
   channels: {
-    title: "Adquisición",
+    title: "Acquisition",
     icon: ChartNoAxesCombined,
     unit: es.sessions,
   },
   pages: { title: es.pages, icon: File, unit: es.sessions },
-  campaigns: { title: es.campaigns, icon: Mail, unit: "Entregas" },
+  campaigns: { title: es.campaigns, icon: Mail, unit: "Deliveries" },
 };
 type Group = keyof typeof groups;
 export function Detail({
@@ -38,7 +38,7 @@ export function Detail({
   return (
     <section className="tables">
       <div className="tabStrip">
-        <div role="group" aria-label="Desglose">
+        <div role="group" aria-label="Breakdown">
           {(Object.keys(groups) as Group[]).map((id) => (
             <button
               key={id}
@@ -52,9 +52,9 @@ export function Detail({
         <button
           className="miniButton"
           aria-label={
-            table ? "Ver gráficos de detalle" : "Ver tabla de detalle"
+            table ? "Show detailed charts" : "Show detailed table"
           }
-          title={table ? "Ver gráficos" : "Ver tabla"}
+          title={table ? "Show charts" : "Show table"}
           onClick={() => toggle(!table)}
         >
           {table ? <ChartColumn size={17} /> : <Table2 size={17} />}
@@ -71,7 +71,7 @@ export function Detail({
               <article key={row.name} className="detailCard">
                 <h3>
                   <Icon size={15} />
-                  {row.name === "/" ? "Inicio (/)" : row.name}
+                  {row.name === "/" ? "Home (/)" : row.name}
                 </h3>
                 <div className="detailCount">
                   <span>
@@ -103,18 +103,18 @@ export function Detail({
                   <span>{label(dates.at(-1)!, false)}</span>
                 </div>
                 <details className="detailData">
-                  <summary>Datos diarios</summary>
+                  <summary>Daily data</summary>
                   <div
                     className="scroll"
                     tabIndex={0}
                     role="region"
-                    aria-label={"Datos diarios de " + row.name}
+                    aria-label={"Daily data for " + row.name}
                   >
                     <table>
                       <caption className="sr-only">{row.name}</caption>
                       <thead>
                         <tr>
-                          <th scope="col">Fecha</th>
+                          <th scope="col">Date</th>
                           <th scope="col">{unit}</th>
                         </tr>
                       </thead>

@@ -91,23 +91,23 @@ export function parseApi(data: FormData, id: string): ApiIntegration | string {
   const name = field("name").normalize("NFC").replace(/ +/g, " ");
   const target = field("target");
   if (!Object.hasOwn(apiProviders, provider))
-    return "Selecciona una plataforma.";
+    return "Select a platform.";
   if (!/^[\p{L}\p{N}][\p{L}\p{N} ._()&-]{1,69}$/u.test(name))
-    return "Escribe un nombre de 2 a 70 caracteres, sin enlaces ni símbolos especiales.";
-  if (target.length > 512) return "Acorta la dirección a 512 caracteres.";
+    return "Enter a name of 2 to 70 characters without links or special characters.";
+  if (target.length > 512) return "Shorten the URL to 512 characters.";
   if (provider === "custom" && !validEndpoint(target))
-    return "Usa la URL HTTPS pública de la API, sin credenciales, parámetros ni fragmentos.";
+    return "Use a public HTTPS API URL without credentials, parameters or fragments.";
   if (
     provider === "search" &&
     !validEndpoint(target) &&
     !(target.startsWith("sc-domain:") && publicDomain(target.slice(10)))
   )
-    return "Escribe una propiedad como sc-domain:ejemplo.com o https://ejemplo.com/.";
+    return "Enter a property such as sc-domain:example.com or https://example.com/.";
   if (
     (provider === "brevo" || provider === "ga4") &&
     !/^\d{1,24}$/.test(target)
   )
-    return "Introduce el identificador numérico de la cuenta o propiedad.";
+    return "Enter the numeric account or property ID.";
   const auth =
     provider === "custom"
       ? (field("auth") as ApiIntegration["auth"])
@@ -115,7 +115,7 @@ export function parseApi(data: FormData, id: string): ApiIntegration | string {
         ? "key"
         : "oauth";
   if (!Object.hasOwn(authNames, auth))
-    return "Selecciona un método de autenticación.";
+    return "Choose an authentication method.";
   const header =
     auth === "key"
       ? provider === "brevo"
@@ -129,6 +129,6 @@ export function parseApi(data: FormData, id: string): ApiIntegration | string {
         header,
       ))
   )
-    return "Usa un nombre de cabecera como X-API-Key.";
+    return "Use a header name such as X-API-Key.";
   return { id, provider, name, target, auth, header };
 }

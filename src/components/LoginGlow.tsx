@@ -5,7 +5,7 @@ import { useState } from "react";
 
 export function LoginGlow() {
   const [paused, setPaused] = useState(false);
-  const label = paused ? "Reanudar animación" : "Pausar animación";
+  const label = paused ? "Resume animation" : "Pause animation";
 
   return (
     <>
