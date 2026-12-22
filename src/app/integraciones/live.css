@@ -1,0 +1,145 @@
+.liveHub {
+  width: min(1140px, 93%);
+  margin: auto;
+  padding-block: 22px;
+}
+.liveHub header,
+.liveHub header a,
+.liveTitle,
+.liveTitle span,
+.liveSource,
+.liveDates,
+.liveDownloads,
+.liveEmpty span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.liveHub header a {
+  margin-inline-start: auto;
+  gap: 6px;
+  color: var(--blue);
+}
+.liveHub header a:hover {
+  text-decoration: underline;
+}
+.liveHub .brand {
+  width: 128px;
+}
+.liveHub main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  margin-block: 48px;
+}
+.liveTitle {
+  justify-content: space-between;
+}
+.liveTitle span,
+.liveEmpty span {
+  font-size: 13px;
+  font-weight: 550;
+  gap: 6px;
+  color: var(--muted);
+}
+.liveTitle span {
+  color: var(--blue);
+  background: var(--badge);
+  border-radius: 24px;
+  padding: 7px 12px;
+}
+.liveHub p {
+  color: var(--muted);
+}
+.liveGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  gap: 16px;
+  margin-block: 12px;
+}
+.liveGrid article {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  align-content: start;
+}
+.liveHub .providerMark {
+  width: 48px;
+  height: 48px;
+}
+.liveSource {
+  margin-bottom: 10px;
+}
+.liveEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: clamp(28px, 6vw, 78px) 20px;
+  text-align: center;
+}
+.liveEmpty svg {
+  color: var(--blue);
+}
+.liveEmpty p {
+  max-width: 60ch;
+}
+.liveEmpty span {
+  justify-content: center;
+  margin-top: 8px;
+}
+.liveDates {
+  align-items: end;
+  margin-bottom: 20px;
+}
+.liveDates label {
+  display: grid;
+  gap: 6px;
+  font-weight: 550;
+}
+.liveDates input,
+.liveDates select {
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px;
+  min-height: 44px;
+}
+.liveBars {
+  display: flex;
+  align-items: end;
+  gap: 2%;
+  height: 100px;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+.liveBars i {
+  background: var(--plot);
+  flex: 1;
+  min-height: 1px;
+}
+.liveHub h3 {
+  font-weight: 550;
+}
+.liveHub section article strong {
+  font-size: 26px;
+}
+.liveHub summary {
+  padding-block: 12px;
+  color: var(--blue);
+}
+@media (max-width: 540px) {
+  .liveHub .brand {
+    width: 92px;
+  }
+  .liveHub header {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .liveHub main {
+    margin-block: 28px;
+  }
+  .liveHub .panel {
+    padding: 18px;
+  }
+}
