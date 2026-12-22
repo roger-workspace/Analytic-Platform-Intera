@@ -1,0 +1,250 @@
+import { test, expect, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
+async function login(page: Page, role: string) {
+  await page.goto("/");
+  await expect(page.locator("h1")).toHaveText("Iniciar sesión");
+  await page.screenshot({ path: "test-results/" + role + "-login.png" });
+  const line = readFileSync(".local/access.txt", "utf8")
+    .split("\n")
+    .find((x) => x.startsWith(role + "@"))!;
+  const [email, password] = line.split(" ");
+  await page.locator("#email").fill(email);
+  await page.locator("#password").fill(password);
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page.locator("h1")).toHaveText("Resumen", { timeout: 15000 });
+  await page.screenshot({
+    path: "test-results/" + role + ".png",
+    fullPage: true,
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+}
+test("panel", async ({ page }) => {
+  await login(page, "admin");
+  const scan = await new AxeBuilder({ page }).analyze();
+  expect(scan.violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
+});
+test("lectura móvil", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, "reader");
+  for (const path of ["connections", "generate"]) {
+    const res = await page.request.post("/api/" + path, {
+      form: { source: "GA4", enabled: "false", period: "month-2026-11-01" },
+      headers: { Origin: "http://127.0.0.1:3000" },
+    });
+    expect(res.status()).toBe(403);
+  }
+});
+
+import ExcelJS from "exceljs";
+test("comparación, PDF, Excel y revocación de sesión", async ({
+  page,
+  context,
+}) => {
+  await login(page, "reader");
+  await page.getByRole("button", { name: /1 nov al/ }).click();
+  await page.getByRole("button", { name: "Semana" }).click();
+  await page.locator("#period").selectOption("week-2026-11-09");
+  await page.getByText("Aplicar").click();
+  await expect(page.getByText(/Comparado con el 2 nov/)).toBeVisible();
+  await page.getByRole("button", { name: "Ver tabla diaria" }).click();
+  await expect(page.locator(".trend tbody tr")).toHaveCount(7);
+  const values = await page.locator(".kpi strong").allTextContents();
+  await page.getByRole("button", { name: "Exportar" }).click();
+  const link = page.getByText("Descargar PDF");
+  await expect(link).toBeVisible();
+  const url = (await link.getAttribute("href"))!;
+  for (const name of ["PDF", "Excel"]) {
+    const pending = page.waitForEvent("download");
+    await page.getByText("Descargar " + name).click();
+    const download = await pending;
+    const file = await download.path();
+    if (name === "Excel") {
+      const book = new ExcelJS.Workbook();
+      await book.xlsx.readFile(file);
+      const tab = book.worksheets[0];
+      expect(tab.getCell("B1").value).toBe("Datos de demostración");
+      expect(tab.views[0].showGridLines).toBe(true);
+      values.forEach((v, i) =>
+        expect(Number(tab.getCell("D" + (3 + i)).value)).toBeCloseTo(
+          Number(v.replaceAll(".", "").replace(",", ".").replace(" %", "")),
+          2,
+        ),
+      );
+    } else {
+      const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+      const doc = await getDocument({
+        data: new Uint8Array(readFileSync(file)),
+        useSystemFonts: true,
+      }).promise;
+      const content = await (await doc.getPage(1)).getTextContent();
+      const txt = content.items.map((i) => ("str" in i ? i.str : "")).join(" ");
+      expect(txt).toContain("Datos de demostración");
+      values.forEach((v) => expect(txt).toContain(v));
+    }
+  }
+  expect(
+    (await page.request.get(url.replace("format=pdf", "format=xlsx"))).status(),
+  ).toBe(403);
+  await page.keyboard.press("Escape");
+  const saved = await context.cookies();
+  await page.getByLabel("Cerrar sesión").click();
+  await expect(page.locator("h1")).toHaveText("Iniciar sesión");
+  expect((await page.request.get(url)).status()).toBe(401);
+  await context.addCookies(saved);
+  expect((await page.request.get(url)).status()).toBe(401);
+});
+test("generación y periodo parcial", async ({ page }) => {
+  await login(page, "admin");
+  await page.getByRole("link", { name: "Informes" }).click();
+  await page.getByRole("button", { name: /1 nov al/ }).click();
+  await page.getByRole("button", { name: "Mes", exact: true }).click();
+  await page.locator("#period").selectOption("month-2026-12-01");
+  await page.getByText("Aplicar").click();
+  await expect(page.locator(".warning")).toContainText("provisional");
+  await page.getByText("Generar informe").click();
+  await expect(page.getByText("Informe generado.")).toBeVisible();
+});
+import { AuthClient } from "@supabase/auth-js";
+import { adminToken, authUrl, secret } from "../scripts/local";
+import { statSync } from "node:fs";
+test("recuperación en el buzón local con usuario temporal", async ({
+  page,
+}) => {
+  const { admin } = new AuthClient({
+    url: authUrl,
+    headers: { Authorization: "Bearer " + adminToken() },
+    autoRefreshToken: false,
+    persistSession: false,
+  });
+  const email = "reset-" + secret().slice(0, 8) + "@intera.test";
+  const {
+    data: { user },
+  } = await admin.createUser({
+    email,
+    password: secret(),
+    email_confirm: true,
+  });
+  if (!user) throw Error("Falta el usuario temporal");
+  try {
+    await page.goto("/acceso?mode=recover");
+    await page.locator("#email").fill(email);
+    const start = Date.now();
+    await page.getByText("Solicitar código").click();
+    await expect(page.locator("h1")).toHaveText("Nueva contraseña");
+    const path = ".local/recovery.txt";
+    await expect
+      .poll(() => statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? 0, {
+        timeout: 8000,
+      })
+      .toBeGreaterThan(start);
+    await page.locator("#code").fill(readFileSync(path, "utf8").trim());
+    await page.locator("#email").fill(email);
+    await page.locator("#password").fill(secret());
+    await page.getByText("Guardar contraseña").click();
+    await expect(page.getByText("Contraseña actualizada.")).toBeVisible();
+  } finally {
+    await admin.deleteUser(user.id);
+  }
+});
+test("tema, logotipo y permisos de lectura", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/acceso");
+  const bg = () =>
+    page.locator("body").evaluate((el) => getComputedStyle(el).backgroundColor);
+  const dark = await bg();
+  expect(dark).toBe("rgb(14, 20, 36)");
+  await expect(
+    page.getByRole("img", { name: "INTERA", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Apariencia" }).click();
+  await page.getByRole("button", { name: "Modo claro" }).click();
+  await page.reload();
+  expect(await bg()).toBe("rgb(246, 247, 251)");
+  await login(page, "reader");
+  expect(await bg()).toBe("rgb(246, 247, 251)");
+  await page.getByRole("button", { name: "Apariencia" }).click();
+  await page.getByRole("button", { name: "Modo oscuro" }).click();
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.reload();
+  expect(await bg()).toBe(dark);
+  await page.screenshot({ path: "test-results/dark.png", fullPage: true });
+  const scan = await new AxeBuilder({ page }).analyze();
+  expect(scan.violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
+  await page.getByText("Integraciones", { exact: true }).click();
+  await expect(
+    page.getByText("Añadir integración", { exact: true }),
+  ).toHaveCount(0);
+  for (const action of ["create", "import", "delete"]) {
+    const response = await page.request.post("/api/manual", {
+      headers: { Origin: "http://127.0.0.1:3000" },
+      form: { action, provider: "LinkedIn", name: "Demo", csv: "" },
+    });
+    expect(response.status()).toBe(403);
+  }
+  await page.getByRole("button", { name: "Apariencia" }).click();
+  await page.getByRole("button", { name: "Usar tema del sistema" }).click();
+  expect(await bg()).toBe("rgb(246, 247, 251)");
+});
+test("alta manual, CSV y eliminación en móvil", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await login(page, "admin");
+  await page.getByRole("link", { name: "Integraciones" }).click();
+  const name = "Prueba " + secret().slice(0, 6);
+  const modal = page.locator("dialog[open]");
+  await page.getByRole("button", { name: "Añadir integración" }).click();
+  await expect(modal.getByText("Antes de empezar")).toBeVisible();
+  await page.screenshot({ path: "test-results/guide.png" });
+  await modal.getByText("Continuar").click();
+  await modal.getByLabel("Plataforma").selectOption("LinkedIn");
+  await modal.getByLabel("Nombre de la integración").fill(name);
+  await modal.getByText("Guardar integración").click();
+  const item = page.locator(".manualItem").filter({ hasText: name });
+  await expect(
+    item.getByText("Pendiente de datos", { exact: false }),
+  ).toBeVisible();
+  const duplicate = await page.request.post("/api/manual", {
+    headers: { Origin: "http://127.0.0.1:3000" },
+    form: { action: "create", provider: "LinkedIn", name, csv: "" },
+  });
+  expect(duplicate.status()).toBe(409);
+  await item.getByRole("button", { name: /Importar CSV/ }).click();
+  const upload = (value: string) =>
+    modal
+      .locator("input[type=file]")
+      .setInputFiles({
+        name: "datos.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("fecha,metrica,valor\n2026-12-01,clics," + value),
+      });
+  await upload("-1");
+  await expect(modal.getByRole("alert")).toContainText("Fila 2");
+  await upload("123");
+  await expect(modal.getByText("123")).toBeVisible();
+  await modal.getByText("Guardar datos").click();
+  await expect(item.getByText(/1 fila/)).toBeVisible();
+  await expect(
+    page.getByText("Datos actualizados.", { exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await item.getByText("Ver datos").click();
+  await expect(item.getByText("123")).toBeVisible();
+  await page.screenshot({
+    path: "test-results/integrations.png",
+    fullPage: true,
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await item.getByText("Eliminar", { exact: true }).click();
+  await modal.getByText("Confirmar eliminación").click();
+  await expect(item).toHaveCount(0);
+  await expect(page.getByText("Integración eliminada.")).toBeVisible();
+});

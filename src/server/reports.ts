@@ -1,0 +1,201 @@
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import ExcelJS from "exceljs";
+import { demoLabel, format, type Summary } from "./metrics";
+const clean = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
+const warnings = (s: Summary) =>
+  s.warnings.length
+    ? ["Informe parcial", ...s.warnings]
+    : ["Cobertura completa"];
+const sections = (s: Summary) => [
+  { title: "Páginas de entrada · GA4 · sesiones", rows: s.pages },
+  { title: "Campañas · Brevo · entregas", rows: s.campaigns },
+  { title: "Canales · GA4 · sesiones", rows: s.channels },
+];
+export async function pdf(s: Summary) {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595, 842]);
+  const normal = await doc.embedFont(StandardFonts.Helvetica),
+    bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const blue = rgb(0.2, 0.2, 0.6),
+    ink = rgb(0.08, 0.11, 0.24),
+    white = rgb(1, 1, 1);
+  function text(
+    str: string,
+    x: number,
+    y: number,
+    size = 10,
+    strong = false,
+    color = ink,
+  ) {
+    page.drawText(clean(str), {
+      x,
+      y,
+      size,
+      color,
+      font: strong ? bold : normal,
+    });
+  }
+  page.drawRectangle({ x: 0, y: 749, width: 595, height: 93, color: blue });
+  text("INTERA   /   Marketing Intelligence Hub", 30, 805, 16, true, white);
+  text(demoLabel, 445, 806, 10, true, white);
+  text(
+    s.dates + "     ·     Comparado con el " + s.comparison,
+    30,
+    771,
+    12,
+    false,
+    white,
+  );
+  let y = 718;
+  function row(cells: string[], xs: number[], head = false) {
+    if (head)
+      page.drawRectangle({
+        x: 24,
+        y: y - 6,
+        width: 546,
+        height: 21,
+        color: rgb(0.93, 0.94, 0.99),
+      });
+    cells.forEach((v, i) => text(v, xs[i], y, 9, head, head ? blue : ink));
+    y -= 21;
+  }
+  const xs = [30, 121, 207, 265, 321, 375, 430, 503];
+  row(
+    [
+      "Indicador",
+      "Fuente",
+      "Unidad",
+      "Actual",
+      "Anterior",
+      "Cambio",
+      "Días (act./ant.)",
+      "Actualizado",
+    ],
+    xs,
+    true,
+  );
+  s.metrics.forEach((m) =>
+    row(
+      [
+        m.title,
+        m.source,
+        m.unit,
+        format(m.current, m.rate),
+        format(m.previous, m.rate),
+        m.delta,
+        m.coverage + " · " + m.priorCoverage,
+        m.updated,
+      ],
+      xs,
+    ),
+  );
+  for (const section of sections(s)) {
+    y -= 13;
+    const positions = [30, 300, 390, 490];
+    row([section.title, "Actual", "Anterior", "Cambio"], positions, true);
+    section.rows.forEach((r) =>
+      row([r.name, format(r.current), format(r.previous), r.delta], positions),
+    );
+  }
+  y -= 12;
+  for (const warning of warnings(s)) {
+    for (const line of warning.match(/.{1,95}(?:\s|$)/g) ?? []) {
+      text(line, 30, y, 10, true, blue);
+      y -= 15;
+    }
+  }
+  text(
+    "Europe/Madrid    ·    pp = puntos porcentuales    ·    N/D = no disponible    ·    Versión 1",
+    30,
+    28,
+    9,
+  );
+  return doc.save();
+}
+export async function xlsx(s: Summary) {
+  const book = new ExcelJS.Workbook();
+  function sheet(name: string, widths: number[]) {
+    const tab = book.addWorksheet(name, {
+      views: [{ showGridLines: true }],
+      pageSetup: { orientation: "landscape", fitToPage: true },
+    });
+    tab.columns = widths.map((width) => ({ width }));
+    function header(values: string[]) {
+      const row = tab.addRow(values);
+      row.height = 23;
+      row.eachCell((cell) => {
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FF333399" },
+        };
+        cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+        cell.alignment = { vertical: "middle" };
+      });
+    }
+    header(["INTERA", demoLabel, s.dates, "Anterior", s.comparison]);
+    return { tab, header };
+  }
+  const { tab, header } = sheet(
+    "Resumen",
+    [28, 26, 27, 17, 28, 17, 16, 16, 24],
+  );
+  header([
+    "Indicador",
+    "Fuente",
+    "Unidad",
+    "Actual",
+    "Anterior",
+    "Cambio",
+    "Días",
+    "Días ant.",
+    "Actualizado (Madrid)",
+  ]);
+  for (const m of s.metrics) {
+    const row = tab.addRow([
+      m.title,
+      m.source,
+      m.unit,
+      m.current ?? "N/D",
+      m.previous ?? "N/D",
+      m.delta,
+      m.coverage,
+      m.priorCoverage,
+      m.updated,
+    ]);
+    if (m.rate) for (const col of [4, 5]) row.getCell(col).numFmt = '0.00" %"';
+  }
+  for (const section of sections(s)) {
+    tab.addRow([]);
+    header([section.title, "Actual", "Anterior", "Cambio"]);
+    section.rows.forEach((r) =>
+      tab.addRow([r.name, r.current ?? "N/D", r.previous ?? "N/D", r.delta]),
+    );
+  }
+  tab.getColumn(1).width = 44;
+  for (const msg of [
+    ...warnings(s),
+    "pp = puntos porcentuales · N/D = no disponible",
+  ]) {
+    const row = tab.addRow([msg]);
+    tab.mergeCells(row.number, 1, row.number, 9);
+    row.height = 18 * Math.ceil(msg.length / 110);
+    row.getCell(1).alignment = { wrapText: true };
+  }
+  const daily = sheet("Serie diaria", [24, 27, 26, 24, 28, 24]);
+  daily.header([
+    "Fecha (Madrid)",
+    ...s.metrics.map((m) => m.title + (m.rate ? " (%)" : "")),
+  ]);
+  for (const key of ["prior", "days"] as const) {
+    s.period[key].forEach((day, i) =>
+      daily.tab.addRow([
+        day,
+        ...s.metrics.map(
+          (m) => m[key === "prior" ? "prior" : "points"][i] ?? "N/D",
+        ),
+      ]),
+    );
+  }
+  return book.xlsx.writeBuffer();
+}

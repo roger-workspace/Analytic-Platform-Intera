@@ -1,0 +1,159 @@
+import { es } from "../messages";
+import type { Row, Source } from "./connectors/demo";
+import { interval, period } from "./periods";
+export type Period = ReturnType<typeof period>;
+type Value = number | null;
+export const demoLabel = es.demo;
+export const format = (n: Value, rate = false) =>
+  n === null
+    ? "N/D"
+    : new Intl.NumberFormat("es-ES", {
+        maximumFractionDigits: rate ? 2 : 0,
+        useGrouping: "always",
+      }).format(n) + (rate ? " %" : "");
+export function change(current: Value, previous: Value, rate = false) {
+  if (current === null || previous === null) return "N/D";
+  const n =
+    rate || !previous
+      ? current - previous
+      : ((current - previous) * 100) / previous;
+  return (
+    (n > 0 ? "+" : "") +
+    n.toLocaleString("es-ES", { maximumFractionDigits: rate ? 2 : 1 }) +
+    (rate ? " pp" : previous ? " %" : "")
+  );
+}
+function sum(values: Value[]) {
+  const valid = values.filter((x) => x !== null);
+  return valid.length ? valid.reduce((a, b) => a + b, 0) : null;
+}
+export function ctr(clicks: Value, impressions: Value) {
+  return clicks === null || !impressions ? null : (clicks * 100) / impressions;
+}
+const definitions = [
+  ["sessions", es.sessions, "GA4", "sesiones"],
+  ["clicks", es.clicks, "Search Console", "clics"],
+  ["ctr", es.ctr, "Search Console", "%"],
+  ["delivered", es.delivered, "Brevo", "entregas"],
+  ["impressions", es.impressions, "Search Console", "impresiones"],
+] as const;
+export function summarize(p: Period, rows: Row[], disabled: Source[] = []) {
+  const selected = rows.filter(
+    (r) =>
+      r.day >= p.prior[0] && r.day <= p.end && !disabled.includes(r.source),
+  );
+  const index = new Map(
+    selected.map((r) => [[r.day, r.metric, r.dimension].join("|"), r]),
+  );
+  function series(days: string[], metric: string, dimension = "") {
+    const values = days.map((day) => {
+      const get = (name: string) =>
+        index.get([day, name, dimension].join("|"))?.value ?? null;
+      if (metric === "ctr") return ctr(get("clicks"), get("impressions"));
+      return get(metric);
+    });
+    return values;
+  }
+  function total(days: string[], metric: string, dimension = "") {
+    if (metric === "ctr") {
+      const clicks = series(days, "clicks"),
+        impressions = series(days, "impressions");
+      const valid = (i: number) =>
+        clicks[i] !== null && impressions[i] !== null;
+      return ctr(
+        sum(clicks.filter((_, i) => valid(i))),
+        sum(impressions.filter((_, i) => valid(i))),
+      );
+    }
+    return sum(series(days, metric, dimension));
+  }
+  const warnings = new Set<string>();
+  const metrics = definitions.map(([key, title, source, unit]) => {
+    const rate = key === "ctr";
+    const current = total(p.days, key),
+      previous = total(p.prior, key);
+    const points = series(p.days, key),
+      prior = series(p.prior, key);
+    const records = selected.filter(
+      (r) =>
+        r.source === source &&
+        (rate
+          ? ["clicks", "impressions"].includes(r.metric)
+          : r.metric === key) &&
+        !r.dimension,
+    );
+    const provisional = records.filter((r) => r.provisional);
+    const coverage = (days: string[]) => {
+      const available = new Set(
+        records
+          .filter(
+            (r) =>
+              r.value !== null &&
+              (!rate ||
+                ["clicks", "impressions"].every(
+                  (k) => index.get([r.day, k, ""].join("|"))?.value != null,
+                )),
+          )
+          .map((r) => r.day),
+      );
+      const absent = days.filter((day) => !available.has(day));
+      if (absent.length && !disabled.includes(source))
+        warnings.add(source + " sin datos el " + absent.join(", "));
+      return days.length - absent.length + "/" + days.length;
+    };
+    if (disabled.includes(source)) warnings.add(source + " sin conectar");
+    if (provisional.length)
+      warnings.add(source + " provisional desde " + provisional[0].day);
+    const stamp = records
+      .map((r) => r.updated)
+      .sort()
+      .at(-1);
+    return {
+      key,
+      title,
+      source,
+      unit,
+      rate,
+      current,
+      previous,
+      points,
+      prior,
+      delta: change(current, previous, rate),
+      coverage: coverage(p.days),
+      priorCoverage: coverage(p.prior),
+      updated: stamp
+        ? new Date(stamp).toLocaleString("es-ES", {
+            dateStyle: "short",
+            timeStyle: "short",
+            timeZone: "Europe/Madrid",
+          })
+        : "N/D",
+    };
+  });
+  function breakdown(key: string) {
+    return [
+      ...new Set(
+        selected
+          .filter((r) => r.metric === key && r.dimension)
+          .map((r) => r.dimension),
+      ),
+    ]
+      .map((name) => {
+        const current = total(p.days, key, name),
+          previous = total(p.prior, key, name);
+        return { name, current, previous, delta: change(current, previous) };
+      })
+      .sort((a, b) => (b.current ?? 0) - (a.current ?? 0));
+  }
+  return {
+    period: p,
+    dates: interval(p.days),
+    comparison: interval(p.prior),
+    metrics,
+    warnings: [...warnings],
+    pages: breakdown("sessions"),
+    campaigns: breakdown("delivered"),
+    channels: breakdown("channel"),
+  };
+}
+export type Summary = ReturnType<typeof summarize>;
