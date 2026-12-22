@@ -42,6 +42,11 @@ try {
   await client.query("set role hub");
   assert.equal(await count("public.reports"), 0);
   assert.equal(await count("public.metrics"), 0);
+  assert.equal(await count("integration_setup.apis"), 0);
+  await assert.rejects(
+    client.query("select credential from integration_setup.apis limit 0"),
+    { code: "42501" },
+  );
   console.log(
     "Proveedor caído, reintento, idempotencia y RLS sin sesión correctos",
   );

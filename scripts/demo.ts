@@ -5,7 +5,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { SMTPServer } from "smtp-server";
-import { authUrl, host, settings, install } from "./local";
+import { authUrl, host, settings, install, secret } from "./local";
 
 const config = settings();
 const env =
@@ -134,5 +134,16 @@ for (let i = 0; i < 100; i++) {
 }
 console.log("PostgreSQL y Supabase Auth listos");
 await migrate(client);
+// Do not replace a lost key when encrypted test credentials already exist.
+if (
+  !existsSync(".local/api.key") &&
+  !(
+    await client.query(
+      "select 1 from integration_setup.apis where credential is not null limit 1",
+    )
+  ).rowCount
+) {
+  writeFileSync(".local/api.key", secret(), { flag: "wx", mode: 0o600 });
+}
 await client.end();
 console.log("Migraciones aplicadas");

@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import {
   Plus,
+  Cable,
+  KeyRound,
   X,
   Download,
   FileUp,
@@ -13,6 +15,13 @@ import {
   BookOpen,
   Table2,
 } from "lucide-react";
+import { ApiFields, Credential } from "./ApiFields";
+import {
+  apiProviders,
+  authNames,
+  type ApiIntegration,
+  type ApiAvailability,
+} from "@/api-integrations";
 import { es } from "@/messages";
 import {
   providers,
@@ -83,11 +92,23 @@ function Preview({ rows }: { rows: Reading[] }) {
     </div>
   );
 }
-type Action = "create" | "import" | "delete";
-function Editor({ action, record }: { action: Action; record?: Integration }) {
+type EditorProps =
+  | { action: "create"; availability: ApiAvailability; record?: never }
+  | { action: "import" | "delete"; record: Integration; availability?: never }
+  | {
+      action: "replace" | "delete";
+      record: ApiIntegration;
+      availability?: never;
+    };
+function Editor({ action, record, availability }: EditorProps) {
+  const apiRecord = record && "auth" in record ? record : null;
+  const [useApi, setUseApi] = useState(false);
+  const api = !!apiRecord || useApi;
+  const endpoint = api ? "/api/integrations" : "/api/manual";
   const router = useRouter();
   const ref = useRef<HTMLDialogElement>(null);
-  const [intro, setIntro] = useState(false);
+  const [intro, setIntro] = useState(action === "create");
+  const [opened, setOpened] = useState(false);
   const [csv, setCSV] = useState("");
   const [preview, setPreview] = useState<Reading[]>([]);
   const [error, setError] = useState("");
@@ -96,13 +117,25 @@ function Editor({ action, record }: { action: Action; record?: Integration }) {
   const creating = action === "create",
     deleting = action === "delete";
   const title = creating
-    ? es.addIntegration
+    ? !intro && api
+      ? "Configurar API"
+      : es.addIntegration
     : deleting
       ? "Eliminar integración"
-      : "Importar CSV";
-  const Icon = creating ? Plus : deleting ? Trash2 : FileUp;
+      : apiRecord
+        ? "Cambiar credencial"
+        : "Importar CSV";
+  const Icon = creating
+    ? Plus
+    : deleting
+      ? Trash2
+      : apiRecord
+        ? KeyRound
+        : FileUp;
   const heading = action + (record?.id ?? "");
   function open() {
+    setOpened(true);
+    setUseApi(false);
     setIntro(creating);
     setError("");
     setInvalid(false);
@@ -136,10 +169,11 @@ function Editor({ action, record }: { action: Action; record?: Integration }) {
     const data = new FormData(event.currentTarget);
     data.set("action", action);
     if (record) data.set("id", record.id);
-    data.set("csv", csv);
+    if (!api) data.set("csv", csv);
+    setError("");
     setPending(true);
     try {
-      const response = await fetch("/api/manual", {
+      const response = await fetch(endpoint, {
         method: "POST",
         body: data,
       });
@@ -147,7 +181,7 @@ function Editor({ action, record }: { action: Action; record?: Integration }) {
       if (!response.ok) throw Error(result.error);
       ref.current?.close();
       setPending(false);
-      const url = "/?view=integrations&saved=" + action;
+      const url = "/?view=integrations&saved=" + (api ? "api-" : "") + action;
       if (location.pathname + location.search === url) router.refresh();
       else router.replace(url, { scroll: false });
     } catch (e) {
@@ -157,6 +191,9 @@ function Editor({ action, record }: { action: Action; record?: Integration }) {
           : "No se pudo guardar. Vuelve a intentarlo.",
       );
       setPending(false);
+      requestAnimationFrame(() =>
+        ref.current?.querySelector<HTMLElement>('[role="alert"]')?.focus(),
+      );
     }
   }
   return (
@@ -169,12 +206,13 @@ function Editor({ action, record }: { action: Action; record?: Integration }) {
         onClick={open}
       >
         <Icon size={16} />
-        {creating ? title : deleting ? "Eliminar" : title}
+        {creating ? es.addIntegration : deleting ? "Eliminar" : title}
       </button>
       <dialog
         className="manualDialog"
         aria-labelledby={heading}
         ref={ref}
+        onClose={() => setOpened(false)}
         onCancel={(event) => {
           if (pending) event.preventDefault();
         }}
@@ -192,167 +230,263 @@ function Editor({ action, record }: { action: Action; record?: Integration }) {
             <X size={20} />
           </button>
         </div>
-        {intro ? (
-          <div className="introSteps">
-            <p>Antes de empezar</p>
-            <ol>
-              <li>
-                Elige la plataforma y un nombre que te ayude a reconocer la
-                cuenta.
-              </li>
-              <li>
-                Si tienes datos diarios, prepara un CSV con la plantilla.
-                También puedes añadirlos después.
-              </li>
-              <li>
-                Revisa la vista previa y guarda. Podrás consultar los datos en
-                Integraciones.
-              </li>
-            </ol>
-            <p className="hint">
-              Usa datos de prueba sin información personal ni claves. La carga
-              es local y no inicia una sincronización automática.
-            </p>
-            <div className="formActions">
-              <Sample />
-              <button
-                type="button"
-                className="primary"
-                onClick={() => {
-                  setIntro(false);
-                  ref.current?.querySelector("h2")?.focus();
-                }}
-              >
-                Continuar <ArrowRight size={16} />
-              </button>
-            </div>
-          </div>
-        ) : (
-          <form
-            key={heading}
-            method="post"
-            action="/api/manual"
-            onSubmit={submit}
-            aria-labelledby={heading}
-          >
-            {creating ? (
-              <>
-                <label htmlFor="manual-provider">Plataforma</label>
-                <select
-                  required
-                  name="provider"
-                  id="manual-provider"
-                  defaultValue=""
-                >
-                  <option value="" disabled>
-                    Selecciona una fuente
-                  </option>
-                  {providers.map((p) => (
-                    <option key={p}>{p}</option>
-                  ))}
-                </select>
-                <label htmlFor="manual-name">Nombre de la integración</label>
-                <span id="name-hint">
-                  Por ejemplo, LinkedIn España. No introduzcas credenciales.
-                </span>
+        {opened &&
+          (intro ? (
+            <div className="introSteps">
+              <p>Antes de empezar</p>
+              <fieldset className="integrationMethod">
+                <legend className="sr-only">Método de integración</legend>
                 <input
-                  id="manual-name"
-                  name="name"
-                  autoComplete="off"
-                  required
-                  minLength={2}
-                  maxLength={70}
-                  aria-describedby="name-hint"
-                  type="text"
+                  type="radio"
+                  id="method-csv"
+                  className="sr-only"
+                  name="method"
+                  value="csv"
+                  checked={!useApi}
+                  onChange={() => setUseApi(false)}
                 />
-              </>
-            ) : (
-              <p className="mt-4">
-                <strong>{record?.name}</strong> · {record?.provider}
-              </p>
-            )}
-            {deleting ? (
-              <p className="my-4">
-                Se eliminará esta integración y sus datos locales. Esta acción
-                no se puede deshacer.
-              </p>
-            ) : (
-              <>
-                <label htmlFor={heading + "-file"}>
-                  Archivo CSV {creating ? "(opcional)" : ""}
+                <label htmlFor="method-csv">
+                  <FileUp size={18} />
+                  Archivo CSV
                 </label>
-                <span id={heading + "-hint"}>
-                  Hasta 500 filas y 64 KB. Usa un recuento diario por métrica.
-                </span>
                 <input
-                  type="file"
-                  id={heading + "-file"}
-                  accept=".csv,text/csv"
-                  required={!creating}
-                  disabled={pending}
-                  aria-invalid={invalidFile}
-                  aria-describedby={
-                    heading +
-                    "-hint" +
-                    (invalidFile ? " " + heading + "-error" : "")
-                  }
-                  onChange={(e) => load(e.target.files?.[0])}
+                  type="radio"
+                  id="method-api"
+                  className="sr-only"
+                  name="method"
+                  value="api"
+                  checked={useApi}
+                  onChange={() => setUseApi(true)}
                 />
-                <details className="format">
-                  <summary>Formato y plantilla</summary>
-                  <p>
-                    Guarda el archivo en UTF-8. Separa las columnas con comas o
-                    puntos y coma. Pon la fecha en formato AAAA-MM-DD y un valor
-                    entero de cero o más.
+                <label htmlFor="method-api">
+                  <Cable size={18} />
+                  API
+                </label>
+              </fieldset>
+              {api ? (
+                <>
+                  <ol>
+                    <li>
+                      Elige Brevo, Google Analytics 4, Search Console u otra
+                      plataforma.
+                    </li>
+                    <li>
+                      Para una API personalizada, ten a mano su URL HTTPS y el
+                      método de autenticación.
+                    </li>
+                    <li>
+                      Guarda la configuración. Podrás cambiar la credencial o
+                      eliminar la API después.
+                    </li>
+                  </ol>
+                  <p className="hint">
+                    Usa solo datos y credenciales de prueba. Guardar la API no
+                    conecta cuentas ni inicia la sincronización.
                   </p>
-                  <p>Métricas admitidas</p>
-                  <p>{fields.join(", ")}.</p>
-                  <Sample />
-                </details>
-                {preview.length > 0 && (
-                  <>
-                    <h3>Vista previa · {rowCount(preview.length)}</h3>
-                    <Preview rows={preview} />
-                  </>
-                )}
-                {action === "import" && !!record?.readings.length && (
-                  <p className="warning">
-                    Al guardar se sustituirán los datos anteriores (
-                    {rowCount(record.readings.length)}).
+                  {availability === "missing" && (
+                    <p role="alert">
+                      Falta aplicar la migración 003 en este entorno para
+                      guardar APIs.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <ol>
+                    <li>
+                      Elige la plataforma y un nombre para reconocer la cuenta.
+                    </li>
+                    <li>
+                      Prepara un CSV con la plantilla o añade los datos más
+                      adelante.
+                    </li>
+                    <li>
+                      Revisa la vista previa y guarda los datos en
+                      Integraciones.
+                    </li>
+                  </ol>
+                  <p className="hint">
+                    Usa datos de prueba sin información personal ni claves. La
+                    carga no inicia una sincronización automática.
                   </p>
+                </>
+              )}
+              <div className="formActions">
+                {!api && <Sample />}
+                {(!api || availability !== "missing") && (
+                  <button
+                    type="button"
+                    className="primary ml-auto"
+                    onClick={() => {
+                      setIntro(false);
+                      ref.current?.querySelector("h2")?.focus();
+                    }}
+                  >
+                    Continuar <ArrowRight size={16} />
+                  </button>
                 )}
-              </>
-            )}
-            {error && (
-              <p role="alert" id={heading + "-error"}>
-                {error}
-              </p>
-            )}
-            <div className="formActions">
-              <button
-                className="secondary"
-                type="button"
-                disabled={pending}
-                onClick={() => ref.current?.close()}
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                className={deleting ? "primary remove" : "primary"}
-                disabled={pending || invalidFile}
-              >
-                {pending
-                  ? "Procesando…"
-                  : deleting
-                    ? "Confirmar eliminación"
-                    : creating
-                      ? "Guardar integración"
-                      : "Guardar datos"}
-              </button>
+              </div>
             </div>
-          </form>
-        )}
+          ) : (
+            <form
+              key={heading}
+              method="post"
+              action={endpoint}
+              onSubmit={submit}
+              onInput={api && error ? () => setError("") : undefined}
+              aria-labelledby={heading}
+            >
+              {api ? (
+                apiRecord ? (
+                  <>
+                    <p className="mt-4">
+                      <strong>{apiRecord.name}</strong> · {apiRecord.target}
+                    </p>
+                    {deleting ? (
+                      <p className="my-4">
+                        Se eliminará la configuración guardada y cualquier
+                        credencial asociada. Esta acción no se puede deshacer.
+                      </p>
+                    ) : (
+                      <Credential
+                        id={heading + "-credential"}
+                        bearer={apiRecord.auth === "bearer"}
+                      />
+                    )}
+                  </>
+                ) : (
+                  <ApiFields keysEnabled={availability === "ready"} />
+                )
+              ) : (
+                <>
+                  {creating ? (
+                    <>
+                      <label htmlFor="manual-provider">Plataforma</label>
+                      <select
+                        required
+                        name="provider"
+                        id="manual-provider"
+                        defaultValue=""
+                      >
+                        <option value="" disabled>
+                          Selecciona una fuente
+                        </option>
+                        {providers.map((p) => (
+                          <option key={p}>{p}</option>
+                        ))}
+                      </select>
+                      <label htmlFor="manual-name">
+                        Nombre de la integración
+                      </label>
+                      <span id="name-hint">
+                        Por ejemplo, LinkedIn España. No introduzcas
+                        credenciales.
+                      </span>
+                      <input
+                        id="manual-name"
+                        name="name"
+                        autoComplete="off"
+                        required
+                        minLength={2}
+                        maxLength={70}
+                        aria-describedby="name-hint"
+                        type="text"
+                      />
+                    </>
+                  ) : (
+                    <p className="mt-4">
+                      <strong>{record?.name}</strong> · {record?.provider}
+                    </p>
+                  )}
+                  {deleting ? (
+                    <p className="my-4">
+                      Se eliminará esta integración y sus datos locales. Esta
+                      acción no se puede deshacer.
+                    </p>
+                  ) : (
+                    <>
+                      <label htmlFor={heading + "-file"}>
+                        Archivo CSV {creating ? "(opcional)" : ""}
+                      </label>
+                      <span id={heading + "-hint"}>
+                        Hasta 500 filas y 64 KB. Usa un recuento diario por
+                        métrica.
+                      </span>
+                      <input
+                        type="file"
+                        id={heading + "-file"}
+                        accept=".csv,text/csv"
+                        required={!creating}
+                        disabled={pending}
+                        aria-invalid={invalidFile}
+                        aria-describedby={
+                          heading +
+                          "-hint" +
+                          (invalidFile ? " " + heading + "-error" : "")
+                        }
+                        onChange={(e) => load(e.target.files?.[0])}
+                      />
+                      <details className="format">
+                        <summary>Formato y plantilla</summary>
+                        <p>
+                          Guarda el archivo en UTF-8. Separa las columnas con
+                          comas o puntos y coma. Pon la fecha en formato
+                          AAAA-MM-DD y un valor entero de cero o más.
+                        </p>
+                        <p>Métricas admitidas</p>
+                        <p>{fields.join(", ")}.</p>
+                        <Sample />
+                      </details>
+                      {preview.length > 0 && (
+                        <>
+                          <h3>Vista previa · {rowCount(preview.length)}</h3>
+                          <Preview rows={preview} />
+                        </>
+                      )}
+                      {action === "import" && !!record.readings.length && (
+                        <p className="warning">
+                          Al guardar se sustituirán los datos anteriores (
+                          {rowCount(record.readings.length)}).
+                        </p>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+              {error && (
+                <p tabIndex={-1} role="alert" id={heading + "-error"}>
+                  {error}
+                </p>
+              )}
+              <div className="formActions">
+                <button
+                  className="secondary"
+                  type="button"
+                  disabled={pending}
+                  onClick={() => ref.current?.close()}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className={deleting ? "primary remove" : "primary"}
+                  disabled={pending || invalidFile}
+                >
+                  {pending
+                    ? "Procesando…"
+                    : deleting
+                      ? "Confirmar eliminación"
+                      : api
+                        ? creating
+                          ? "Guardar API"
+                          : "Guardar credencial"
+                        : creating
+                          ? "Guardar integración"
+                          : "Guardar datos"}
+                </button>
+              </div>
+            </form>
+          ))}
       </dialog>
     </>
   );
@@ -369,8 +503,12 @@ function Sample() {
     </a>
   );
 }
-export function AddIntegration() {
-  return <Editor action="create" />;
+export function AddIntegration({
+  availability,
+}: {
+  availability: ApiAvailability;
+}) {
+  return <Editor action="create" availability={availability} />;
 }
 type Connection = { source: string; enabled: boolean };
 function rowCount(count: number) {
@@ -379,15 +517,20 @@ function rowCount(count: number) {
 export function Integrations({
   connections,
   manual,
+  apis,
   admin,
   saved,
 }: {
   connections: Connection[];
   manual: Integration[];
+  apis: { availability: ApiAvailability; items: ApiIntegration[] } | null;
   admin: boolean;
   saved?: string;
 }) {
   const messages: Record<string, string> = {
+    "api-create": "API guardada. La sincronización sigue desactivada.",
+    "api-delete": "Configuración de API eliminada.",
+    "api-replace": "Credencial actualizada.",
     create: "Integración guardada.",
     import: "Datos actualizados.",
     delete: "Integración eliminada.",
@@ -407,12 +550,49 @@ export function Integrations({
           <div>
             <h2>Cómo añadir una integración</h2>
             <p>
-              Elige una fuente, ponle un nombre y añade un CSV ahora o más
-              adelante. Los datos se consultan aquí y se mantienen separados del
-              resumen de demostración.
+              Importa datos con un archivo CSV o configura la API de una
+              plataforma. Ambos métodos se mantienen separados del resumen de
+              demostración.
             </p>
           </div>
           <Sample />
+        </section>
+      )}
+      {admin && apis && apis.items.length > 0 && (
+        <section>
+          <h2>APIs configuradas</h2>
+          {apis.items.map((r) => (
+            <article key={r.id} className="panel manualItem apiItem">
+              <div className="flex flex-wrap gap-3 items-center justify-between">
+                <div className="sourceTitle">
+                  <ProviderMark name={apiProviders[r.provider]} />
+                  <div className="min-w-0">
+                    <h3>{r.name}</h3>
+                    <p>
+                      {r.provider === "custom"
+                        ? "API personalizada"
+                        : apiProviders[r.provider]}{" "}
+                      · {r.target}
+                    </p>
+                    <p>
+                      {authNames[r.auth]}
+                      {r.header && " (" + r.header + ")"} ·{" "}
+                      {r.auth === "oauth"
+                        ? "Autorización pendiente"
+                        : "Sin verificar"}{" "}
+                      · Sin sincronizar
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {r.auth !== "oauth" && apis.availability === "ready" && (
+                    <Editor action="replace" record={r} />
+                  )}
+                  <Editor action="delete" record={r} />
+                </div>
+              </div>
+            </article>
+          ))}
         </section>
       )}
       {admin && manual.length > 0 && (

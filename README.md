@@ -70,11 +70,21 @@ La interfaz se sirve en español. Los textos principales se agrupan en `src/mess
 
 ## Integraciones manuales
 
-Entra con Administración y abre [Integraciones](http://127.0.0.1:3000/?view=integrations). Pulsa **Añadir integración**, lee las instrucciones y elige una plataforma y un nombre. Puedes crear la integración vacía o cargar un CSV de prueba. En cada integración puedes consultar los datos, reemplazarlos con otro CSV o eliminar el registro tras confirmarlo. El nombre no puede repetirse para la misma plataforma.
+Entra con Administración y abre [Integraciones](http://127.0.0.1:3000/?view=integrations). Pulsa **Añadir integración**, selecciona **Archivo CSV**, lee las instrucciones y elige una plataforma y un nombre. Puedes crear la integración vacía o cargar un CSV de prueba. En cada integración puedes consultar los datos, reemplazarlos con otro CSV o eliminar el registro tras confirmarlo. El nombre no puede repetirse para la misma plataforma.
 
 La plantilla admite UTF-8, hasta 500 registros y 64 KB. La primera fila debe contener `fecha,metrica,valor`. También admite punto y coma como separador. Usa fechas AAAA-MM-DD y recuentos enteros no negativos sin separadores de miles. El formulario indica qué métricas admite. Cada combinación de día y métrica debe ser única. Revisa las filas en la vista previa antes de guardar. La validación se repite en el servidor.
 
 Usa únicamente datos sintéticos agregados, sin contactos ni claves. Los registros permanecen en la tabla local `manual_integrations`, restringida a Administración mediante RLS. No se envían a proveedores ni se combinan con el resumen, los informes o las conexiones simuladas. El comando `npm run seed` conserva estas cargas. Para aplicar las migraciones pendientes con la base ya iniciada ejecuta `npm run migrate`.
+
+## Configuración de APIs de prueba
+
+Con Administración abre **Integraciones → Añadir integración → API → Continuar**. Elige Brevo, GA4, Search Console u **Otra plataforma**. Para una API personalizada escribe un nombre y una URL HTTPS pública sin secretos ni parámetros. Puedes indicar una cabecera para la clave API, introducir un token Bearer o dejar pendiente la autorización OAuth. Usa exclusivamente credenciales ficticias y escríbelas solo en el campo de credencial.
+
+La lista permite sustituir una credencial o eliminar la configuración. Guardar no verifica la API, inicia OAuth ni activa la sincronización. Los registros de `integration_setup.apis` se mantienen separados de los CSV, las fuentes simuladas y el [proceso privado de datos reales](docs/integraciones.md). Una API nueva requiere un adaptador que valide el destino y traduzca las respuestas a métricas antes de poder sincronizar.
+
+Al iniciar la demo local, `npm run demo` aplica la migración 003 y crea una clave independiente de cifrado. El rol web puede escribir credenciales cifradas y consultar solo metadatos. El registro de auditoría contiene la acción y el identificador de la configuración.
+
+Para actualizar una demo ya publicada sin reiniciarla, aplica [003_api_integrations.sql](supabase/migrations/003_api_integrations.sql) una sola vez en Supabase y registra el nombre del archivo en `public.applied_migrations(filename)` en la misma transacción. Configura en Vercel `API_INTEGRATIONS_KEY` con 32 bytes aleatorios independientes codificados como 64 caracteres hexadecimales. Conserva la clave en el gestor de secretos y vuelve a desplegar. Sin la migración, CSV sigue funcionando. Sin la clave de cifrado solo se pueden preparar registros OAuth. Evita ejecutar `npm run online` para esta actualización, pues restablece los datos de prueba.
 
 ## Demo en línea
 

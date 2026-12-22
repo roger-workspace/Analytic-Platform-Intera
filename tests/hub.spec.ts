@@ -38,7 +38,7 @@ test("panel", async ({ page }) => {
 test("lectura móvil", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page, "reader");
-  for (const path of ["connections", "generate"]) {
+  for (const path of ["connections", "generate", "integrations"]) {
     const res = await page.request.post("/api/" + path, {
       form: { source: "GA4", enabled: "false", period: "month-2026-11-01" },
       headers: { Origin: "http://127.0.0.1:3000" },
@@ -440,4 +440,87 @@ test("fondo de acceso animado, pausa y movimiento reducido", async ({
     const scan = await new AxeBuilder({ page }).analyze();
     expect(scan.violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
   }
+});
+
+test("alta de API, sustitución y borrado sin sincronizar", async ({ page }) => {
+  await login(page, "admin");
+  await page.getByRole("link", { name: "Integraciones" }).click();
+  const name = "API de prueba " + secret().slice(0, 8);
+  const target = "https://api.example.com/v1";
+  const credential = "test-" + secret();
+  const modal = page.getByRole("dialog");
+  const item = page.locator(".apiItem").filter({ hasText: name });
+  const demo = page.locator(".sourceList");
+  const previous = await demo.innerText();
+  const external: string[] = [];
+  await page.route("https://api.example.com/**", (route) => {
+    external.push(route.request().url());
+    return route.abort();
+  });
+  await page.getByRole("button", { name: "Añadir integración" }).click();
+  await modal.getByText("API", { exact: true }).click();
+  await modal.getByText("Continuar").click();
+  const provider = modal.getByLabel("Plataforma");
+  await provider.selectOption("brevo");
+  await expect(modal.getByLabel("ID de cuenta de Brevo")).toBeVisible();
+  const key = modal.getByLabel("Clave API", { exact: true });
+  await key.fill("ficticia");
+  await provider.selectOption("ga4");
+  await expect(key).toHaveCount(0);
+  await expect(modal.getByText(/OAuth 2.0 requiere/)).toBeVisible();
+  await provider.selectOption("custom");
+  await modal.getByLabel("Autenticación").selectOption("bearer");
+  await expect(modal.getByLabel("Token Bearer", { exact: true })).toHaveValue(
+    "",
+  );
+  await expect(modal.getByLabel("Cabecera de la clave")).toHaveCount(0);
+  await modal.getByLabel("Autenticación").selectOption("key");
+  await expect(key).toHaveValue("");
+  await expect(key).toHaveAttribute("type", "password");
+  await modal.getByLabel("Nombre de la integración").fill(name);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(modal).toBeVisible();
+  expect(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await page.screenshot({
+    path: "test-results/api-form.png",
+    animations: "disabled",
+  });
+  const url = modal.getByLabel("URL de la API");
+  await url.fill(target + "?key=example");
+  await key.fill(credential);
+  await modal.getByText("Guardar API").click();
+  await expect(modal.getByRole("alert")).toContainText("HTTPS");
+  await url.fill(target);
+  await modal.getByText("Guardar API").click();
+  await expect(item).toContainText("Sin verificar");
+  await page.reload();
+  await expect(item).toContainText(target);
+  expect((await page.content()).includes(credential)).toBe(false);
+  await item.getByRole("button", { name: /Cambiar credencial/ }).click();
+  await expect(key).toHaveValue("");
+  await key.fill("ficticia-nueva");
+  await modal.getByText("Guardar credencial").click();
+  await expect(page.getByText("Credencial actualizada.")).toBeVisible();
+  await item.getByText("Eliminar", { exact: true }).click();
+  await modal.getByText("Confirmar eliminación").click();
+  await expect(item).toHaveCount(0);
+  await page.getByRole("button", { name: "Añadir integración" }).click();
+  await modal.getByText("API", { exact: true }).click();
+  await modal.getByText("Continuar").click();
+  await provider.selectOption("ga4");
+  await modal.getByLabel("Nombre de la integración").fill(name);
+  await modal.getByLabel("ID de propiedad de GA4").fill("123456");
+  await modal.getByText("Guardar API").click();
+  await expect(item).toContainText("Autorización pendiente");
+  await expect(
+    item.getByRole("button", { name: /Cambiar credencial/ }),
+  ).toHaveCount(0);
+  await item.getByText("Eliminar", { exact: true }).click();
+  await modal.getByText("Confirmar eliminación").click();
+  await expect(item).toHaveCount(0);
+  expect(await demo.innerText()).toBe(previous);
+  expect(external).toEqual([]);
 });

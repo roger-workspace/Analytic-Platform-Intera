@@ -3,6 +3,7 @@ import { Detail } from "@/components/Detail";
 import { Navigation } from "@/components/Navigation";
 import { Integrations, AddIntegration } from "@/components/Integrations";
 import type { Integration } from "@/manual";
+import { listApis } from "@/server/api-integrations";
 import { Theme } from "@/components/Theme";
 import { es } from "../messages";
 import Link from "next/link";
@@ -106,15 +107,24 @@ export default async function Home({
             signature(user, report.id, f, expires, report.revision),
         )
       : [];
-    const manual =
-      params.view === "integrations" && user.role === "admin"
-        ? (
-            await c.query<Integration>(
-              "select id,name,provider,readings from manual_integrations where org='demo' order by updated_at desc",
-            )
-          ).rows
-        : [];
-    return { summary, connections, role: user.role, links, manual, daily };
+    const managing = params.view === "integrations" && user.role === "admin";
+    const apis = managing ? await listApis(c) : null;
+    const manual = managing
+      ? (
+          await c.query<Integration>(
+            "select id,name,provider,readings from manual_integrations where org='demo' order by updated_at desc",
+          )
+        ).rows
+      : [];
+    return {
+      summary,
+      connections,
+      role: user.role,
+      links,
+      manual,
+      daily,
+      apis,
+    };
   });
   if (!result) redirect("/acceso");
   const { summary: s, role, links, connections } = result;
@@ -209,7 +219,9 @@ export default async function Home({
               </p>
             )}
           </div>
-          {view === "integrations" && role === "admin" && <AddIntegration />}
+          {result.apis && (
+            <AddIntegration availability={result.apis.availability} />
+          )}
           {dated && (
             <div className="tools">
               <Dates period={period} view={view} />
@@ -326,6 +338,7 @@ export default async function Home({
             admin={role === "admin"}
             connections={connections}
             manual={result.manual}
+            apis={result.apis}
             saved={params.saved}
           />
         )}
