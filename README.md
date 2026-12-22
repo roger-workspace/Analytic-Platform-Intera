@@ -76,6 +76,12 @@ La plantilla admite UTF-8, hasta 500 registros y 64 KB. La primera fila debe con
 
 Usa únicamente datos sintéticos agregados, sin contactos ni claves. Los registros permanecen en la tabla local `manual_integrations`, restringida a Administración mediante RLS. No se envían a proveedores ni se combinan con el resumen, los informes o las conexiones simuladas. El comando `npm run seed` conserva estas cargas. Para aplicar las migraciones pendientes con la base ya iniciada ejecuta `npm run migrate`.
 
+## Demo en línea
+
+La demo puede publicarse en Vercel con Supabase, siempre con datos sintéticos. Rellena `.env.online`, guarda el certificado del proyecto en `.local/supabase-ca.crt` y ejecuta `npm run online`. El comando crea el rol limitado `hub`, aplica las migraciones, carga los datos y genera `.local/vercel.env` con las variables para Vercel y `.local/online-access.txt` con los accesos. Ambos archivos son privados. Repetirlo restaura las conexiones, los informes y las contraseñas de prueba.
+
+En línea, la recuperación de contraseña está desactivada porque no hay servicio de correo. `vercel.json` ejecuta el servidor en Fráncfort, por lo que conviene crear el proyecto de Supabase en esa misma región.
+
 ## Apariencia e identidad
 
 El botón **Apariencia** está en la pantalla de acceso y en la cabecera del panel. Permite elegir Modo claro, Modo oscuro o Usar tema del sistema. El navegador recuerda la elección local y la sincroniza entre pestañas. El logotipo usa los trazados SVG de la [cabecera oficial de INTERA Group](https://www.intera-group.com/), con color adaptado al fondo.

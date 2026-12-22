@@ -5,12 +5,13 @@ import { Pool, type PoolClient } from "pg";
 import { createHmac } from "node:crypto";
 import { metricQuery } from "./sync";
 import { summarizeWithDaily, type Period } from "./metrics";
-import { authGuard } from "./config";
+import { authGuard, hosted } from "./config";
 export const cookie = "intera-demo";
 export function auth() {
   authGuard();
   return new AuthClient({
     url: process.env.AUTH_URL!,
+    headers: hosted() ? { apikey: process.env.AUTH_KEY! } : {},
     persistSession: false,
     autoRefreshToken: false,
     detectSessionInUrl: false,
@@ -39,7 +40,10 @@ export async function authorized<T>(
   if (!sid) return null;
   const pool = (shared.interaPool ??= new Pool({
     connectionString: process.env.DATABASE_URL,
-    max: 6,
+    max: hosted() ? 2 : 6,
+    ssl: hosted()
+      ? { ca: Buffer.from(process.env.DATABASE_CA!, "base64").toString() }
+      : undefined,
   }));
   const c = await pool.connect();
   try {
@@ -98,6 +102,7 @@ export function signature(
 }
 export function sameOrigin(req: Request) {
   const origin = req.headers.get("origin");
+  if (hosted()) return origin === "https://" + req.headers.get("host");
   return (
     origin === "http://" + req.headers.get("host") &&
     /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin)

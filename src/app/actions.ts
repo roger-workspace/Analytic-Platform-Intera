@@ -1,5 +1,6 @@
 "use server";
 import { auth, cookie } from "@/server/access";
+import { hosted } from "@/server/config";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 const field = (data: FormData, key: string) => String(data.get(key) ?? "");
@@ -13,6 +14,7 @@ export async function signIn(data: FormData) {
   if (!session) redirect("/acceso?error=login");
   (await cookies()).set(cookie, session.access_token, {
     httpOnly: true,
+    secure: hosted(),
     sameSite: "lax",
     path: "/",
     maxAge: session.expires_in,
@@ -27,6 +29,7 @@ export async function signOut() {
   redirect("/acceso");
 }
 export async function recover(data: FormData) {
+  if (hosted()) redirect("/acceso");
   const result = await auth().resetPasswordForEmail(
     field(data, "email").trim(),
   );
@@ -35,6 +38,7 @@ export async function recover(data: FormData) {
   redirect("/acceso?mode=reset");
 }
 export async function reset(data: FormData) {
+  if (hosted()) redirect("/acceso");
   const provider = auth();
   const password = field(data, "password");
   if (password.length < 12) redirect("/acceso?mode=reset&error=reset");

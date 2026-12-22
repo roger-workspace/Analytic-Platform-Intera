@@ -4,6 +4,7 @@ import { Theme } from "@/components/Theme";
 import { es } from "../../messages";
 import { Mail, ArrowRight, ShieldCheck, KeyRound } from "lucide-react";
 import { signIn, recover, reset } from "../actions";
+import { hosted } from "@/server/config";
 import { Brand, Demo } from "@/components/Brand";
 import { Password } from "@/components/Password";
 export const metadata = { title: "Acceso | INTERA" };
@@ -33,7 +34,10 @@ export default async function Login({
   searchParams: Promise<Record<string, string>>;
 }) {
   const { mode, error, changed } = await searchParams;
-  const step = mode === "reset" || mode === "recover" ? mode : "login";
+  // The online demo has no recovery mailbox.
+  const recovery = !hosted();
+  const step =
+    recovery && (mode === "reset" || mode === "recover") ? mode : "login";
   const { title, subtitle, action, button } = modes[step];
   return (
     <div className="login">
@@ -84,7 +88,9 @@ export default async function Login({
               </>
             )}
             {step !== "recover" && <Password reset={step === "reset"} />}
-            {step === "login" && <a href="/acceso?mode=recover">{es.forgot}</a>}
+            {step === "login" && recovery && (
+              <a href="/acceso?mode=recover">{es.forgot}</a>
+            )}
             <button className="primary">
               {button} <ArrowRight size={19} />
             </button>
