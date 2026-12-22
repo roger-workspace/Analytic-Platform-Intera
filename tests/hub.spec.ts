@@ -4,9 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 async function login(page: Page, role: string) {
   await page.goto("/");
   await expect(page.locator("h1")).toHaveText("Iniciar sesión");
-  await page.waitForFunction(
-    () => document.querySelector<HTMLImageElement>(".processor")?.naturalWidth,
-  );
+  await expect(page.locator(".loginGlow")).toBeVisible();
   await page.locator(".loginBox").evaluate(async (el) => {
     await Promise.all(el.getAnimations().map((a) => a.finished));
   });
@@ -62,9 +60,8 @@ test("comparación, PDF, Excel y revocación de sesión", async ({
   await expect(page.getByText(/Comparado con el 2 nov/)).toBeVisible();
   await page.getByRole("button", { name: "Ver tabla diaria" }).click();
   await expect(page.locator(".trend tbody tr")).toHaveCount(7);
-  const values = await page
-    .locator(".totalValue, .kpi strong")
-    .allTextContents();
+  const values = await page.locator(".kpi strong").allTextContents();
+  expect(values).toHaveLength(4);
   await page.getByRole("button", { name: "Exportar" }).click();
   const link = page.getByText("Descargar PDF");
   await expect(link).toBeVisible();
@@ -298,7 +295,9 @@ test("navegación adaptable, movimiento reducido y logotipos", async ({
   await page.screenshot({ path: "test-results/trend.png" });
 });
 
-test("pie legal, barra lateral y desgloses del resumen", async ({ page }) => {
+test("pie legal, barra lateral, resumen y detalle por canal", async ({
+  page,
+}) => {
   const checkFooter = async () => {
     const links = page.getByRole("contentinfo").getByRole("link");
     await expect(links).toHaveCount(3);
@@ -325,6 +324,40 @@ test("pie legal, barra lateral y desgloses del resumen", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Canales" })).toBeVisible();
   await button("Expandir barra lateral").click();
   await expect(page.locator(".sourceHealth")).toBeVisible();
+
+  await expect(page.locator(".overview .kpi")).toHaveCount(4);
+  await expect(page.locator(".plot rect")).toHaveCount(0);
+  await expect(page.locator(".channelRing .ring")).toBeVisible();
+  await expect(page.locator(".tables .breakdown")).toHaveCount(2);
+  await expect(page.locator(".tabStrip")).toHaveCount(0);
+  for (const width of [959, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 820 });
+    await page.screenshot({
+      path: "test-results/overview-" + width + ".png",
+      fullPage: true,
+    });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await page.getByRole("link", { name: "Canales" }).click();
+  await expect(page.locator("h1")).toHaveText("Canales");
+  await expect(page.locator(".plot rect")).toHaveCount(30);
+  await expect(page.locator(".detailCard")).toHaveCount(5);
+  await expect(page.locator(".detailCard").first()).toContainText(
+    "Búsqueda orgánica",
+  );
+  await page.screenshot({
+    path: "test-results/channels.png",
+    fullPage: true,
+    animations: "disabled",
+  });
+  await button("Ver tabla de detalle").click();
+  await expect(page.locator(".breakdown tbody tr")).toHaveCount(5);
+  await button("Ver gráficos de detalle").click();
   await button("Ver líneas").click();
   await expect(page.locator(".plot rect")).toHaveCount(0);
   await button("Ver barras").click();
@@ -352,5 +385,59 @@ test("pie legal, barra lateral y desgloses del resumen", async ({ page }) => {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+  }
+});
+
+test("fondo de acceso animado, pausa y movimiento reducido", async ({
+  page,
+}) => {
+  await page.emulateMedia({
+    reducedMotion: "no-preference",
+    colorScheme: "light",
+  });
+  await page.setViewportSize({ width: 1540, height: 960 });
+  await page.goto("/acceso");
+  const glow = page.locator(".loginGlow");
+  const position = () =>
+    glow.evaluate((el) => getComputedStyle(el, "::after").transform);
+  const initial = await position();
+  await expect.poll(position).not.toBe(initial);
+  await page.getByRole("button", { name: "Pausar animación" }).click();
+  const playback = () =>
+    glow.evaluate((el) =>
+      el.getAnimations({ subtree: true }).map((a) => a.playState),
+    );
+  await expect.poll(playback).toEqual(["paused", "paused"]);
+  await page.screenshot({
+    path: "test-results/login-light.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Reanudar animación" }).click();
+  await expect.poll(playback).toEqual(["running", "running"]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(playback).toEqual([]);
+  await expect(
+    page.getByRole("button", { name: "Pausar animación" }),
+  ).toBeHidden();
+  await page.getByRole("button", { name: "Mostrar contraseña" }).click();
+  await expect(page.locator("#password")).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Ocultar contraseña" }).click();
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: width === 1440 ? 950 : 844 });
+    await page.emulateMedia({
+      reducedMotion: "reduce",
+      colorScheme: width === 390 ? "light" : "dark",
+    });
+    await page.screenshot({
+      path: "test-results/login-" + width + ".png",
+      fullPage: true,
+    });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    const scan = await new AxeBuilder({ page }).analyze();
+    expect(scan.violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
   }
 });

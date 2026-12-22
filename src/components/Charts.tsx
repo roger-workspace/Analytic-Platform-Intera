@@ -74,7 +74,7 @@ function Metadata({ m }: { m: Metric }) {
     </details>
   );
 }
-function Indicators({ metrics }: { metrics: Metric[] }) {
+export function Indicators({ metrics }: { metrics: Metric[] }) {
   return (
     <div className="indicators">
       {metrics.map((m, i) => {
@@ -150,14 +150,21 @@ function Indicators({ metrics }: { metrics: Metric[] }) {
 }
 export function Trend({
   data,
-  withIndicators = false,
+  view,
 }: {
   data: Summary;
-  withIndicators?: boolean;
+  view: "overview" | "channels";
 }) {
   const [index, set] = useState(0);
-  const chart = <DailyChart data={data} index={index} set={set} />;
-  if (!withIndicators) return chart;
+  const chart = (
+    <DailyChart
+      data={data}
+      index={index}
+      set={set}
+      overview={view === "overview"}
+    />
+  );
+  if (view === "overview") return chart;
   return (
     <div className="charts">
       {chart}
@@ -169,12 +176,14 @@ function DailyChart({
   data,
   index,
   set,
+  overview,
 }: {
   data: Summary;
   index: number;
   set: (index: number) => void;
+  overview: boolean;
 }) {
-  const [bars, setBars] = useState(true),
+  const [bars, setBars] = useState(!overview),
     [table, show] = useState(false),
     [hover, point] = useState<number | null>(null);
   const m = data.metrics[index],
@@ -188,24 +197,28 @@ function DailyChart({
   return (
     <section className="panel trend">
       <div className="flex justify-between items-center flex-wrap gap-2">
-        <div>
-          <div className="metricTitle">
-            <h2>{m.title}</h2>
-            <Metadata m={m} />
+        {overview ? (
+          <h2>{es.daily}</h2>
+        ) : (
+          <div>
+            <div className="metricTitle">
+              <h2>{m.title}</h2>
+              <Metadata m={m} />
+            </div>
+            <strong className="totalValue">{format(m.current, m.rate)}</strong>{" "}
+            <span
+              className={
+                m.delta.startsWith("-")
+                  ? "negative"
+                  : m.delta.startsWith("+")
+                    ? "positive"
+                    : ""
+              }
+            >
+              {m.delta}
+            </span>
           </div>
-          <strong className="totalValue">{format(m.current, m.rate)}</strong>{" "}
-          <span
-            className={
-              m.delta.startsWith("-")
-                ? "negative"
-                : m.delta.startsWith("+")
-                  ? "positive"
-                  : ""
-            }
-          >
-            {m.delta}
-          </span>
-        </div>
+        )}
         <div className="chartActions">
           <select
             aria-label="Indicador de tendencia"
@@ -218,7 +231,7 @@ function DailyChart({
               </option>
             ))}
           </select>
-          {!table && (
+          {!overview && !table && (
             <button
               aria-label={bars ? "Ver líneas" : "Ver barras"}
               title={bars ? "Ver líneas" : "Ver barras"}
@@ -460,6 +473,57 @@ export function Channels({ data }: { data: Summary }) {
       ) : (
         <p>Sin datos de sesiones</p>
       )}
+    </section>
+  );
+}
+
+export function ChannelRing({ data }: { data: Summary }) {
+  const total = data.metrics[0].current;
+  if (!total || !data.channels.length)
+    return (
+      <section className="panel channelRing">
+        <h2>{es.traffic}</h2>
+        <p>{es.noData}</p>
+      </section>
+    );
+  const segments: string[] = [];
+  let end = 0;
+  for (const [i, row] of data.channels.entries()) {
+    const start = end;
+    end += (100 * (row.current ?? 0)) / total;
+    const stop = Math.max(start, end - 0.45);
+    segments.push(
+      `${palette[i]} ${start}% ${stop}%, var(--surface) ${stop}% ${end}%`,
+    );
+  }
+  return (
+    <section className="panel channelRing">
+      <h2>{es.traffic}</h2>
+      <div
+        className="ring"
+        style={{ background: "conic-gradient(" + segments.join(",") + ")" }}
+      >
+        <div>
+          <strong>{format(total)}</strong>
+          {es.sessions}
+        </div>
+      </div>
+      <ul>
+        {data.channels.map((row, i) => (
+          <li key={row.name}>
+            <i style={{ background: palette[i] }} />
+            {row.name}
+            <b>
+              {format(
+                row.current === null
+                  ? null
+                  : Math.round((row.current * 1000) / total) / 10,
+                true,
+              )}
+            </b>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

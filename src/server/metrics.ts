@@ -161,6 +161,9 @@ export function summarizeWithDaily(
   };
   // Daily breakdowns stay outside the snapshot used to match generated reports.
   const daily = {
+    channels: summary.channels.map((row) =>
+      series(p.days, "channel", row.name),
+    ),
     pages: summary.pages.map((row) => series(p.days, "sessions", row.name)),
     campaigns: summary.campaigns.map((row) =>
       series(p.days, "delivered", row.name),

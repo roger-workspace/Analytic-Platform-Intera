@@ -1,8 +1,8 @@
 import { LegalFooter } from "@/components/LegalFooter";
-import Image from "next/image";
+import { LoginGlow } from "@/components/LoginGlow";
+import "./login.css";
 import { Theme } from "@/components/Theme";
 import { es } from "../../messages";
-import { Mail, ArrowRight, ShieldCheck, KeyRound } from "lucide-react";
 import { signIn, recover, reset } from "../actions";
 import { hosted } from "@/server/config";
 import { Brand, Demo } from "@/components/Brand";
@@ -41,11 +41,20 @@ export default async function Login({
   const { title, subtitle, action, button } = modes[step];
   return (
     <div className="login">
+      <section className="splash" aria-label="Marketing Intelligence Hub">
+        <Brand />
+        <p>
+          Marketing
+          <br />
+          Intelligence Hub
+        </p>
+        <LoginGlow />
+      </section>
+      <header className="entryTop">
+        <Demo />
+        <Theme />
+      </header>
       <main className="entry">
-        <div className="entryTop">
-          <Brand />
-          <Theme />
-        </div>
         <div className="loginBox">
           <h1>{title}</h1>
           <p>{subtitle}</p>
@@ -62,7 +71,6 @@ export default async function Login({
           <form action={action}>
             <label htmlFor="email">{es.email}</label>
             <div className="field">
-              <Mail size={19} />
               <input
                 id="email"
                 autoComplete="email"
@@ -76,7 +84,6 @@ export default async function Login({
               <>
                 <label htmlFor="code">{es.resetCode}</label>
                 <div className="field">
-                  <KeyRound size={19} />
                   <input
                     id="code"
                     name="code"
@@ -88,46 +95,21 @@ export default async function Login({
               </>
             )}
             {step !== "recover" && <Password reset={step === "reset"} />}
+
+            <button type="submit" className="primary">
+              {button}
+            </button>
+          </form>
+          <div className="loginHelp">
             {step === "login" && recovery && (
               <a href="/acceso?mode=recover">{es.forgot}</a>
             )}
-            <button className="primary">
-              {button} <ArrowRight size={19} />
-            </button>
             {step !== "login" && <a href="/acceso">{es.back}</a>}
-          </form>
+            {step === "login" && <p>{es.inviteOnly}</p>}
+          </div>
         </div>
-        <p className="invite">
-          <ShieldCheck size={16} />
-          {es.inviteOnly}
-        </p>
       </main>
       <LegalFooter />
-      <section className="splash" aria-label="Marketing Intelligence Hub">
-        <Image
-          src="/intera-processor.webp"
-          alt=""
-          fill
-          preload
-          unoptimized
-          className="processor"
-        />
-        <div className="intro">
-          <span>
-            <i /> INTERA GROUP
-          </span>
-          <h2>
-            Marketing
-            <br />
-            Intelligence Hub<span>.</span>
-          </h2>
-          <p>
-            Analiza el rendimiento de tus canales y compara resultados en un
-            solo lugar.
-          </p>
-        </div>
-        <Demo />
-      </section>
     </div>
   );
 }

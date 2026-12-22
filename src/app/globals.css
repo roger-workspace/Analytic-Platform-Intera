@@ -143,10 +143,7 @@ svg {
 .brand,
 .demo,
 .primary,
-.secondary,
-.entry .invite,
-.field,
-.intro > span {
+.secondary {
   display: inline-flex;
   align-items: center;
 }
@@ -192,268 +189,12 @@ svg {
   background: var(--soft);
 }
 
-.login {
-  display: grid;
-  grid-template-columns: 52fr 48fr;
-  min-height: 100svh;
-  padding: clamp(12px, 1.4vw, 24px);
-  background: var(--canvas);
-}
-.entry {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: clamp(16px, 4vh, 58px) 9%;
-  grid-column: 2;
-  grid-row: 1;
-}
-.entryTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.entryTop .brand {
-  width: 142px;
-}
-.entryTop .themeButton {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 100%;
-  width: 40px;
-  height: 40px;
-}
-.loginBox {
-  width: min(100%, 416px);
-  margin: 38px auto;
-}
 h1 {
   font-size: clamp(34px, 3vw, 46px);
   font-weight: 620;
   letter-spacing: -0.055em;
   line-height: 1.13;
 }
-.login h1 {
-  font-size: clamp(34px, 3.2vw, 50px);
-}
-
-.loginBox > p {
-  margin-top: 11px;
-  color: var(--muted);
-  font-size: 16px;
-}
-.loginBox form {
-  display: flex;
-  flex-direction: column;
-  margin-top: 12px;
-}
-.loginBox label {
-  font-weight: 590;
-  margin: 24px 0 9px;
-}
-.field {
-  background: var(--surface);
-  border-radius: 15px;
-  border: 1px solid var(--border);
-  gap: 12px;
-  padding: 0 15px;
-  color: var(--muted);
-  box-shadow: 0 1px 3px #20245a06;
-}
-.field:focus-within {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 15%, transparent);
-}
-.field input {
-  height: 54px;
-  flex: 1;
-  min-width: 0;
-  outline: none;
-  color: var(--ink);
-  font-size: 16px;
-}
-.field input::placeholder {
-  color: var(--placeholder);
-}
-.field button {
-  padding: 10px;
-  margin-right: -10px;
-}
-.loginBox a {
-  color: var(--blue);
-  font-weight: 570;
-  margin: 15px 0 0 auto;
-  font-size: 13px;
-}
-.loginBox a:hover {
-  text-decoration: underline;
-}
-.loginBox .primary {
-  margin-top: 30px;
-  min-height: 52px;
-  font-size: 15px;
-  gap: 14px;
-}
-.entry .invite {
-  justify-content: center;
-  font-size: 13px;
-  color: var(--muted);
-  gap: 7px;
-}
-
-.splash {
-  grid-row: 1;
-  grid-column: 1;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background: #030b20;
-  color: white;
-  border-radius: 32px;
-  padding: clamp(38px, 7vh, 90px) 9%;
-  min-height: 640px;
-}
-.processor {
-  object-fit: cover;
-  object-position: 50% 64%;
-  z-index: -2;
-}
-.splash:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(180deg, #09164375, #07122d24 38%, transparent 56%),
-    radial-gradient(ellipse 90% 62% at 0% 5%, #33339955, transparent);
-}
-.intro > span {
-  gap: 12px;
-  font-size: 12px;
-  letter-spacing: 0.2em;
-  font-weight: 600;
-}
-.intro i {
-  width: 30px;
-  height: 2px;
-  background: var(--cyan);
-}
-.intro h2 {
-  margin: clamp(18px, 2.4vh, 32px) 0 16px;
-  font-size: clamp(34px, min(4.5vw, 7.2vh), 84px);
-  line-height: 1.02;
-  font-weight: 550;
-  letter-spacing: -0.064em;
-}
-.intro h2 span {
-  color: var(--cyan);
-}
-.intro p {
-  font-size: clamp(16px, 1.25vw, 21px);
-  color: #c6d3ec;
-  line-height: 1.5;
-  max-width: 38ch;
-  text-wrap: pretty;
-}
-.splash .demo {
-  position: absolute;
-  bottom: 4%;
-  left: 7%;
-  background: #08142aae;
-  backdrop-filter: blur(16px);
-  border: 1px solid #ffffff50;
-  color: white;
-  padding: 8px 14px;
-}
-.splash .demo svg {
-  color: var(--cyan);
-}
-.loginBox [role="alert"] {
-  color: var(--danger);
-}
-@media (min-width: 851px) and (min-aspect-ratio: 17/10) {
-  .processor {
-    object-fit: contain;
-    object-position: center bottom;
-    mask-image: linear-gradient(
-      90deg,
-      transparent 10%,
-      black 27%,
-      black 73%,
-      transparent 90%
-    );
-  }
-  .intro h2 {
-    font-size: clamp(36px, 3.5vw, 72px);
-  }
-  .intro p {
-    max-width: 38ch;
-  }
-  .entryTop {
-    width: 100%;
-    max-width: 680px;
-    margin-inline: auto;
-  }
-  .loginBox {
-    width: min(100%, 476px);
-  }
-}
-@media (max-width: 850px) {
-  .login {
-    display: flex;
-    flex-direction: column;
-    padding: 10px;
-  }
-  .splash {
-    order: -1;
-    min-height: clamp(158px, 25svh, 220px);
-    padding: 24px 5%;
-    border-radius: 22px;
-    display: flex;
-    flex-direction: column;
-    align-items: start;
-    justify-content: space-between;
-  }
-  .splash .processor {
-    object-position: center 73%;
-    mask-image: linear-gradient(90deg, transparent 28%, black 67%);
-    transform: translateX(26%);
-  }
-  .splash:before {
-    background: linear-gradient(
-      90deg,
-      #0b1337 0%,
-      #0b1337c5 33%,
-      transparent 80%
-    );
-  }
-  .intro > span,
-  .intro p {
-    display: none;
-  }
-  .intro h2 {
-    font-size: clamp(25px, 6.6vw, 42px);
-    line-height: 1.08;
-    margin: 0 0 22px;
-  }
-  .splash .demo {
-    position: static;
-    font-size: 11px;
-    padding: 5px 10px;
-  }
-  .entry {
-    padding: 24px 4%;
-    flex: 1;
-    width: min(100%, 475px);
-    margin: auto;
-  }
-  .loginBox {
-    margin: 30px auto;
-  }
-  .entryTop .brand {
-    width: 118px;
-  }
-}
-
 .skip {
   position: absolute;
   top: -100px;
@@ -992,26 +733,12 @@ button:disabled {
     transform: translateY(0);
   }
 }
-@keyframes sweep {
-  from {
-    transform: translateX(-70%);
-    opacity: 0;
-  }
-  40% {
-    opacity: 1;
-  }
-  to {
-    transform: translateX(80%);
-    opacity: 0;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .kpi,
   .charts,
   .tables,
   .sourceList,
   .guide,
-  .intro,
   .loginBox,
   dialog[open] {
     animation: enter 320ms ease-out backwards;
@@ -1030,25 +757,9 @@ button:disabled {
   .tables {
     animation-delay: 160ms;
   }
-  .splash:after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(
-      115deg,
-      transparent 37%,
-      #76cbff22 51%,
-      transparent 65%
-    );
-    animation: sweep 3.4s ease-in-out forwards;
-  }
   .primary svg,
   .secondary svg {
     transition: transform 270ms ease;
-  }
-  .loginBox .primary:hover svg {
-    transform: translateX(4px);
   }
   .tools button:hover svg:last-child {
     transform: translateY(2px);

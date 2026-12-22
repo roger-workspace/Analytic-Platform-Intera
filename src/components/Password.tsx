@@ -1,14 +1,13 @@
 "use client";
 import { es } from "../messages";
 import { useState } from "react";
-import { LockKeyhole, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 export function Password({ reset }: { reset: boolean }) {
   const [show, set] = useState(false);
   return (
     <>
       <label htmlFor="password">{reset ? es.newPassword : es.password}</label>
       <div className="field">
-        <LockKeyhole size={19} />
         <input
           id="password"
           name="password"

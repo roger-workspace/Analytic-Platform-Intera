@@ -22,7 +22,7 @@ import { choices, defaultPeriod } from "@/server/periods";
 import { format, type Summary } from "@/server/metrics";
 import { Brand, Demo } from "@/components/Brand";
 import { Dates, Export } from "@/components/Controls";
-import { Trend, Channels } from "@/components/Charts";
+import { Trend, Channels, ChannelRing, Indicators } from "@/components/Charts";
 import { signOut } from "./actions";
 const nav = [
   ["overview", es.overview, LayoutDashboard],
@@ -121,8 +121,15 @@ export default async function Home({
   const items = nav.filter((n) => n[0] !== "admin" || role === "admin");
   const [view, title] = items.find((n) => n[0] === params.view) ?? nav[0];
   const dated = ["overview", "reports", "channels"].includes(view);
+
+  const pages = (
+    <Breakdown title={es.pages} unit={es.sessions} rows={s.pages} />
+  );
+  const campaigns = (
+    <Breakdown title={es.campaigns} unit="Entregas" rows={s.campaigns} />
+  );
   return (
-    <div className="workspace">
+    <div className={view === "overview" ? "workspace home" : "workspace"}>
       <header>
         <a className="skip" href="#content">
           {es.skip}
@@ -185,7 +192,9 @@ export default async function Home({
           </div>
         </div>
       </header>
-      <main className="dashboard">
+      <main
+        className={view === "overview" ? "dashboard overview" : "dashboard"}
+      >
         <div className="heading">
           <div>
             <div className="titleRow">
@@ -214,40 +223,41 @@ export default async function Home({
             Informe parcial · {s.warnings.join(" · ")}
           </div>
         )}
+
         {view === "overview" && (
           <>
-            <Trend data={s} withIndicators />
-            <div className="detailsRow">
-              <Detail
-                data={s}
-                daily={result.daily}
-                pages={
-                  <Breakdown
-                    title={es.pages}
-                    unit={es.sessions}
-                    rows={s.pages}
-                  />
-                }
-                campaigns={
-                  <Breakdown
-                    title={es.campaigns}
-                    unit="Entregas"
-                    rows={s.campaigns}
-                  />
-                }
-              />
-              <Channels data={s} />
+            <Indicators metrics={s.metrics.slice(0, 4)} />
+            <div className="overviewCharts">
+              <Trend data={s} view={view} />
+              <ChannelRing data={s} />
+            </div>
+            <div className="tables">
+              {pages}
+              {campaigns}
             </div>
           </>
         )}
         {view === "channels" && (
           <>
-            <Breakdown
-              title={es.acquisition}
-              unit={es.sessions}
-              rows={s.channels}
-            />
-            <Trend data={s} />
+            <Trend data={s} view={view} />
+            <div className="detailsRow">
+              <Detail
+                data={s}
+                daily={result.daily}
+                tables={{
+                  channels: (
+                    <Breakdown
+                      title={es.acquisition}
+                      unit={es.sessions}
+                      rows={s.channels}
+                    />
+                  ),
+                  pages,
+                  campaigns,
+                }}
+              />
+              <Channels data={s} />
+            </div>
           </>
         )}
         {view === "reports" && (

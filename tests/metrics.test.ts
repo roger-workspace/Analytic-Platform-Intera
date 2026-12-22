@@ -75,7 +75,7 @@ it("sesiones repartidas sin pérdida ni negativos", () => {
 
 it("los gráficos diarios coinciden con el desglose y excluyen fuentes desactivadas", () => {
   const { summary, daily } = summarizeWithDaily(defaultPeriod, rows);
-  for (const key of ["pages", "campaigns"] as const) {
+  for (const key of ["channels", "pages", "campaigns"] as const) {
     summary[key].forEach((row, i) => {
       expect(daily[key][i]).toHaveLength(defaultPeriod.days.length);
       expect(
@@ -85,5 +85,5 @@ it("los gráficos diarios coinciden con el desglose y excluyen fuentes desactiva
   }
   expect(
     summarizeWithDaily(defaultPeriod, rows, ["GA4", "Brevo"]).daily,
-  ).toEqual({ pages: [], campaigns: [] });
+  ).toEqual({ channels: [], pages: [], campaigns: [] });
 });

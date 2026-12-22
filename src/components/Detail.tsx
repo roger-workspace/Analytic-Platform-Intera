@@ -1,46 +1,53 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { ChartColumn, Table2, File, Mail } from "lucide-react";
+import {
+  ChartColumn,
+  Table2,
+  File,
+  Mail,
+  ChartNoAxesCombined,
+} from "lucide-react";
 import { format, type Summary } from "@/server/metrics";
 import { label } from "@/server/periods";
 import { es } from "@/messages";
 
-export type DailyDetail = {
-  pages: (number | null)[][];
-  campaigns: (number | null)[][];
+const groups = {
+  channels: {
+    title: "Adquisición",
+    icon: ChartNoAxesCombined,
+    unit: es.sessions,
+  },
+  pages: { title: es.pages, icon: File, unit: es.sessions },
+  campaigns: { title: es.campaigns, icon: Mail, unit: "Entregas" },
 };
+type Group = keyof typeof groups;
 export function Detail({
   data,
   daily,
-  pages,
-  campaigns,
+  tables,
 }: {
   data: Summary;
-  daily: DailyDetail;
-  pages: ReactNode;
-  campaigns: ReactNode;
+  daily: Record<Group, (number | null)[][]>;
+  tables: Record<Group, ReactNode>;
 }) {
-  const [group, select] = useState<keyof DailyDetail>("pages");
+  const [group, select] = useState<Group>("channels");
   const [table, toggle] = useState(false);
-  const Icon = group === "pages" ? File : Mail;
+  const { icon: Icon, unit } = groups[group];
   const rows = data[group];
   const dates = data.period.days;
   return (
     <section className="tables">
       <div className="tabStrip">
         <div role="group" aria-label="Desglose">
-          <button
-            aria-pressed={group === "pages"}
-            onClick={() => select("pages")}
-          >
-            {es.pages}
-          </button>
-          <button
-            aria-pressed={group === "campaigns"}
-            onClick={() => select("campaigns")}
-          >
-            {es.campaigns}
-          </button>
+          {(Object.keys(groups) as Group[]).map((id) => (
+            <button
+              key={id}
+              aria-pressed={group === id}
+              onClick={() => select(id)}
+            >
+              {groups[id].title}
+            </button>
+          ))}
         </div>
         <button
           className="miniButton"
@@ -54,11 +61,7 @@ export function Detail({
         </button>
       </div>
       {table ? (
-        group === "pages" ? (
-          pages
-        ) : (
-          campaigns
-        )
+        tables[group]
       ) : (
         <div className="detailGrid">
           {rows.map((row, i) => {
@@ -73,8 +76,7 @@ export function Detail({
                 <div className="detailCount">
                   <span>
                     <i />
-                    {format(row.current)}{" "}
-                    {group === "pages" ? "sesiones" : "entregas"}
+                    {format(row.current)} {unit.toLowerCase()}
                   </span>
                   <span
                     className={
@@ -113,9 +115,7 @@ export function Detail({
                       <thead>
                         <tr>
                           <th scope="col">Fecha</th>
-                          <th scope="col">
-                            {group === "pages" ? es.sessions : "Entregas"}
-                          </th>
+                          <th scope="col">{unit}</th>
                         </tr>
                       </thead>
                       <tbody>

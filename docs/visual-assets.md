@@ -12,9 +12,13 @@ El logotipo de INTERA conserva los trazados de la [web corporativa](https://www.
 | YouTube | [Icono de YouTube](https://www.youtube.com/s/desktop/17af9725/img/favicon_96x96.png) |
 | Webflow | [Icono de Webflow](https://cdn.prod.website-files.com/686294e263eb7e215bd232f7/686d53d0446d4237b2f38c5f_webclip.png) |
 
-## Ilustración de acceso
+## Fondo de acceso
 
-La imagen `public/intera-processor.webp` es un concepto visual de un procesador. Se generó con la herramienta integrada ImageGen y se convirtió a WebP. Su función es decorativa. El texto y el logotipo se representan por separado.
+El acceso usa degradados radiales animados con CSS en `src/app/acceso/login.css`. El logotipo y los textos permanecen fijos.
+
+### Ilustración anterior
+
+La imagen `public/intera-processor.webp` es un concepto visual de un procesador. Se generó con la herramienta integrada ImageGen y se convirtió a WebP. Se conserva como recurso de la versión anterior y ya no se carga en el acceso.
 
 ### Instrucción de generación
 

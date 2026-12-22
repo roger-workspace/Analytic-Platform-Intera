@@ -1,3 +1,15 @@
+.workspace:not(.home) {
+  --line: light-dark(#e6e6ea, #303645);
+  --surface: light-dark(#fff, #181d29);
+  --ink: light-dark(#202026, #f4f4fa);
+  --subtle: light-dark(#3e3e49, #d4d7e5);
+  --muted: light-dark(#666672, #b7bed1);
+  --soft: light-dark(#ebebee, #2b3142);
+  --plot: light-dark(#8357dd, #b191ff);
+  --prior: light-dark(#66729a, #9eaeda);
+  --violet: light-dark(#505de5, #879bff);
+  --shadow: none;
+}
 .legalFooter,
 .legalFooter ul,
 .legalFooter a {
@@ -25,37 +37,12 @@
   color: var(--blue);
   text-decoration-color: currentColor;
 }
-.login .legalFooter {
-  grid-column: 2;
-  align-self: end;
-  flex-direction: column;
-  padding: 0 5px 8px;
-}
-.login .entry {
-  padding-bottom: 16px;
-}
-.login .splash {
-  grid-row: 1/3;
-}
-.login {
-  grid-template-rows: 1fr auto;
-}
 .workspace {
   --rail: clamp(182px, 15.2vw, 248px);
   --top: 54px;
   --pad: clamp(16px, 1.7vw, 34px);
   --aside: clamp(260px, 22vw, 430px);
   --chrome: light-dark(#f6f6f7, #0e121c);
-  --line: light-dark(#e6e6ea, #303645);
-  --surface: light-dark(#fff, #181d29);
-  --ink: light-dark(#202026, #f4f4fa);
-  --subtle: light-dark(#3e3e49, #d4d7e5);
-  --muted: light-dark(#666672, #b7bed1);
-  --soft: light-dark(#ebebee, #2b3142);
-  --plot: light-dark(#8357dd, #b191ff);
-  --prior: light-dark(#66729a, #9eaeda);
-  --violet: light-dark(#505de5, #879bff);
-  --shadow: none;
   background: var(--chrome);
   color: var(--ink);
   min-height: 100svh;
@@ -779,4 +766,14 @@ dialog button[aria-label] {
 
 .trend .gridline span {
   right: calc(103% + 6px);
+}
+@media (max-width: 580px) {
+  .tabStrip > div {
+    gap: 7px;
+  }
+  .tabStrip div button {
+    line-height: 1.25;
+    padding-block: 6px;
+    overflow-wrap: anywhere;
+  }
 }
