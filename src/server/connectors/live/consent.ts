@@ -3,7 +3,11 @@ import { scopes } from "./google";
 import { check } from "./model";
 import { record, type RequestJSON } from "./http";
 
-export type GoogleApp={clientId:string;clientSecret:string;redirectUri:string};
+export type GoogleApp = {
+  clientId: string;
+  clientSecret: string;
+  redirectUri: string;
+};
 // Private provisioning boundary. Only the URL is safe to send to a browser.
 // The caller holds complete() in the initiating server session for one use.
 export function prepareGoogleConsent(
@@ -16,19 +20,33 @@ export function prepareGoogleConsent(
     token: string,
   ) => Promise<void>,
 ) {
-  const {url,state,verifier}=beginConsent(provider,app, sessionId);
-  const expires=Date.now()+5*60000;
-  let consumed=false;
-  return {url,
+  const { url, state, verifier } = beginConsent(provider, app, sessionId);
+  const expires = Date.now() + 5 * 60000;
+  let consumed = false;
+  return {
+    url,
     async complete(session: string, query: URLSearchParams) {
-      check(session===sessionId && !consumed && Date.now()<expires && query.get("state")===state,"auth");
-      consumed=true;
-      await storeRefreshToken(provider,await exchangeCode(provider,app,request,verifier,query));
-    }
+      check(
+        session === sessionId &&
+          !consumed &&
+          Date.now() < expires &&
+          query.get("state") === state,
+        "auth",
+      );
+      consumed = true;
+      await storeRefreshToken(
+        provider,
+        await exchangeCode(provider, app, request, verifier, query),
+      );
+    },
   };
 }
 
-export function beginConsent(provider:keyof typeof scopes,app:GoogleApp,sessionId:string){
+export function beginConsent(
+  provider: keyof typeof scopes,
+  app: GoogleApp,
+  sessionId: string,
+) {
   const callback = new URL(app.redirectUri);
   check(
     sessionId &&
@@ -55,34 +73,37 @@ export function beginConsent(provider:keyof typeof scopes,app:GoogleApp,sessionI
     code_challenge_method: "S256",
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
   }).toString();
-  return {url:start.href,state,verifier};
+  return { url: start.href, state, verifier };
 }
 
-export async function exchangeCode(provider:keyof typeof scopes, app: GoogleApp, request:RequestJSON, verifier:string, query:URLSearchParams) {
-      const code = query.get("code");
-      check(code && !query.has("error"), "auth");
-      const body = new URLSearchParams({
-        client_id: app.clientId,
-        client_secret: app.clientSecret,
-        redirect_uri: app.redirectUri,
-        grant_type: "authorization_code",
-        code,
-        code_verifier: verifier,
-      });
-      const grant = record(
-        await request("https://oauth2.googleapis.com/token", {
-          method: "POST",
-          body,
-        }),
-      );
-      check(
-        typeof grant.scope === "string" &&
-          grant.scope.split(" ").includes(scopes[provider]),
-        "permission",
-      );
-      check(
-        typeof grant.refresh_token === "string" && grant.refresh_token,
-        "auth",
-      );
- return grant.refresh_token;
+export async function exchangeCode(
+  provider: keyof typeof scopes,
+  app: GoogleApp,
+  request: RequestJSON,
+  verifier: string,
+  query: URLSearchParams,
+) {
+  const code = query.get("code");
+  check(code && !query.has("error"), "auth");
+  const body = new URLSearchParams({
+    client_id: app.clientId,
+    client_secret: app.clientSecret,
+    redirect_uri: app.redirectUri,
+    grant_type: "authorization_code",
+    code,
+    code_verifier: verifier,
+  });
+  const grant = record(
+    await request("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      body,
+    }),
+  );
+  check(
+    typeof grant.scope === "string" &&
+      grant.scope.split(" ").includes(scopes[provider]),
+    "permission",
+  );
+  check(typeof grant.refresh_token === "string" && grant.refresh_token, "auth");
+  return grant.refresh_token;
 }

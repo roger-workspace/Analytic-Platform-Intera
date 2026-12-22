@@ -27,7 +27,7 @@ export async function POST(req: Request) {
           ? "application/pdf"
           : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "Content-Disposition":
-        'attachment; filename="INTERA-integraciones-' +
+        'attachment; filename="INTERA-live-' +
         report.period.key +
         "." +
         format +

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 async function login(page: Page, role: string) {
   await page.goto("/");
-  await expect(page.locator("h1")).toHaveText("Iniciar sesión");
+  await expect(page.locator("h1")).toHaveText("Sign in");
   await expect(page.locator(".loginGlow")).toBeVisible();
   await page.locator(".loginBox").evaluate(async (el) => {
     await Promise.all(el.getAnimations().map((a) => a.finished));
@@ -15,8 +15,8 @@ async function login(page: Page, role: string) {
   const [email, password] = line.split(" ");
   await page.locator("#email").fill(email);
   await page.locator("#password").fill(password);
-  await page.getByRole("button", { name: "Iniciar sesión" }).click();
-  await expect(page.locator("h1")).toHaveText("Resumen", { timeout: 15000 });
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator("h1")).toHaveText("Overview", { timeout: 15000 });
   await page.locator(".tables").evaluate(async (el) => {
     await Promise.all(el.getAnimations().map((a) => a.finished));
   });
@@ -53,33 +53,33 @@ test("comparación, PDF, Excel y revocación de sesión", async ({
   context,
 }) => {
   await login(page, "reader");
-  await page.getByRole("button", { name: /1 nov al/ }).click();
-  await page.getByRole("button", { name: "Semana" }).click();
+  await page.getByRole("button", { name: /1 Nov to/ }).click();
+  await page.getByRole("button", { name: "Week" }).click();
   await page.locator("#period").selectOption("week-2026-11-09");
-  await page.getByText("Aplicar").click();
-  await expect(page.getByText(/Comparado con el 2 nov/)).toBeVisible();
-  await page.getByRole("button", { name: "Ver tabla diaria" }).click();
+  await page.getByText("Apply").click();
+  await expect(page.getByText(/Compared with 2 Nov/)).toBeVisible();
+  await page.getByRole("button", { name: "Show daily table" }).click();
   await expect(page.locator(".trend tbody tr")).toHaveCount(7);
   const values = await page.locator(".kpi strong").allTextContents();
   expect(values).toHaveLength(4);
-  await page.getByRole("button", { name: "Exportar" }).click();
-  const link = page.getByText("Descargar PDF");
+  await page.getByRole("button", { name: "Export" }).click();
+  const link = page.getByText("Download PDF");
   await expect(link).toBeVisible();
   const url = (await link.getAttribute("href"))!;
   for (const name of ["PDF", "Excel"]) {
     const pending = page.waitForEvent("download");
-    await page.getByText("Descargar " + name).click();
+    await page.getByText("Download " + name).click();
     const download = await pending;
     const file = await download.path();
     if (name === "Excel") {
       const book = new ExcelJS.Workbook();
       await book.xlsx.readFile(file);
       const tab = book.worksheets[0];
-      expect(tab.getCell("B1").value).toBe("Datos de demostración");
+      expect(tab.getCell("B1").value).toBe("Demo data");
       expect(tab.views[0].showGridLines).toBe(true);
       values.forEach((v, i) =>
         expect(Number(tab.getCell("D" + (3 + i)).value)).toBeCloseTo(
-          Number(v.replaceAll(".", "").replace(",", ".").replace(" %", "")),
+          Number(v.replaceAll(",", "").replace(" %", "")),
           2,
         ),
       );
@@ -91,7 +91,7 @@ test("comparación, PDF, Excel y revocación de sesión", async ({
       }).promise;
       const content = await (await doc.getPage(1)).getTextContent();
       const txt = content.items.map((i) => ("str" in i ? i.str : "")).join(" ");
-      expect(txt).toContain("Datos de demostración");
+      expect(txt).toContain("Demo data");
       values.forEach((v) => expect(txt).toContain(v));
     }
   }
@@ -100,22 +100,22 @@ test("comparación, PDF, Excel y revocación de sesión", async ({
   ).toBe(403);
   await page.keyboard.press("Escape");
   const saved = await context.cookies();
-  await page.getByLabel("Cerrar sesión").click();
-  await expect(page.locator("h1")).toHaveText("Iniciar sesión");
+  await page.getByLabel("Sign out").click();
+  await expect(page.locator("h1")).toHaveText("Sign in");
   expect((await page.request.get(url)).status()).toBe(401);
   await context.addCookies(saved);
   expect((await page.request.get(url)).status()).toBe(401);
 });
 test("generación y periodo parcial", async ({ page }) => {
   await login(page, "admin");
-  await page.getByRole("link", { name: "Informes" }).click();
-  await page.getByRole("button", { name: /1 nov al/ }).click();
-  await page.getByRole("button", { name: "Mes", exact: true }).click();
+  await page.getByRole("link", { name: "Reports" }).click();
+  await page.getByRole("button", { name: /1 Nov to/ }).click();
+  await page.getByRole("button", { name: "Month", exact: true }).click();
   await page.locator("#period").selectOption("month-2026-12-01");
-  await page.getByText("Aplicar").click();
+  await page.getByText("Apply").click();
   await expect(page.locator(".warning")).toContainText("provisional");
-  await page.getByText("Generar informe").click();
-  await expect(page.getByText("Informe generado.")).toBeVisible();
+  await page.getByText("Generate report").click();
+  await expect(page.getByText("Report generated.")).toBeVisible();
 });
 import { AuthClient } from "@supabase/auth-js";
 import { adminToken, authUrl, secret } from "../scripts/local";
@@ -142,8 +142,8 @@ test("recuperación en el buzón local con usuario temporal", async ({
     await page.goto("/acceso?mode=recover");
     await page.locator("#email").fill(email);
     const start = Date.now();
-    await page.getByText("Solicitar código").click();
-    await expect(page.locator("h1")).toHaveText("Nueva contraseña");
+    await page.getByText("Request code").click();
+    await expect(page.locator("h1")).toHaveText("New password");
     const path = ".local/recovery.txt";
     await expect
       .poll(() => statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? 0, {
@@ -153,8 +153,8 @@ test("recuperación en el buzón local con usuario temporal", async ({
     await page.locator("#code").fill(readFileSync(path, "utf8").trim());
     await page.locator("#email").fill(email);
     await page.locator("#password").fill(secret());
-    await page.getByText("Guardar contraseña").click();
-    await expect(page.getByText("Contraseña actualizada.")).toBeVisible();
+    await page.getByText("Save password").click();
+    await expect(page.getByText("Password updated.")).toBeVisible();
   } finally {
     await admin.deleteUser(user.id);
   }
@@ -169,14 +169,14 @@ test("tema, logotipo y permisos de lectura", async ({ page }) => {
   await expect(
     page.getByRole("img", { name: "INTERA", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Apariencia" }).click();
-  await page.getByRole("button", { name: "Modo claro" }).click();
+  await page.getByRole("button", { name: "Appearance" }).click();
+  await page.getByRole("button", { name: "Light mode" }).click();
   await page.reload();
   expect(await bg()).toBe("rgb(245, 247, 251)");
   await login(page, "reader");
   expect(await bg()).toBe("rgb(245, 247, 251)");
-  await page.getByRole("button", { name: "Apariencia" }).click();
-  await page.getByRole("button", { name: "Modo oscuro" }).click();
+  await page.getByRole("button", { name: "Appearance" }).click();
+  await page.getByRole("button", { name: "Dark mode" }).click();
   await page.emulateMedia({ colorScheme: "light" });
   await page.reload();
   expect(await bg()).toBe(dark);
@@ -187,10 +187,10 @@ test("tema, logotipo y permisos de lectura", async ({ page }) => {
   });
   const scan = await new AxeBuilder({ page }).analyze();
   expect(scan.violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
-  await page.getByText("Integraciones", { exact: true }).click();
-  await expect(
-    page.getByText("Añadir integración", { exact: true }),
-  ).toHaveCount(0);
+  await page.getByText("Integrations", { exact: true }).click();
+  await expect(page.getByText("Add integration", { exact: true })).toHaveCount(
+    0,
+  );
   for (const action of ["create", "import", "delete"]) {
     const response = await page.request.post("/api/manual", {
       headers: { Origin: "http://127.0.0.1:3000" },
@@ -198,35 +198,33 @@ test("tema, logotipo y permisos de lectura", async ({ page }) => {
     });
     expect(response.status()).toBe(403);
   }
-  await page.getByRole("button", { name: "Apariencia" }).click();
-  await page.getByRole("button", { name: "Usar tema del sistema" }).click();
+  await page.getByRole("button", { name: "Appearance" }).click();
+  await page.getByRole("button", { name: "Use system theme" }).click();
   expect(await bg()).toBe("rgb(245, 247, 251)");
 });
 test("alta manual, CSV y eliminación en móvil", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: "dark" });
   await login(page, "admin");
-  await page.getByRole("button", { name: "Menú" }).click();
-  await page.getByRole("link", { name: "Integraciones" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Integrations" }).click();
   const name = "Prueba " + secret().slice(0, 6);
   const modal = page.locator("dialog[open]");
-  await page.getByRole("button", { name: "Añadir integración" }).click();
-  await expect(modal.getByText("Antes de empezar")).toBeVisible();
+  await page.getByRole("button", { name: "Add integration" }).click();
+  await expect(modal.getByText("Before you start")).toBeVisible();
   await page.screenshot({ path: "test-results/guide.png" });
-  await modal.getByText("Continuar").click();
-  await modal.getByLabel("Plataforma").selectOption("LinkedIn");
-  await modal.getByLabel("Nombre de la integración").fill(name);
-  await modal.getByText("Guardar integración").click();
+  await modal.getByText("Continue").click();
+  await modal.getByLabel("Platform").selectOption("LinkedIn");
+  await modal.getByLabel("Integration name").fill(name);
+  await modal.getByText("Save integration").click();
   const item = page.locator(".manualItem").filter({ hasText: name });
-  await expect(
-    item.getByText("Pendiente de datos", { exact: false }),
-  ).toBeVisible();
+  await expect(item.getByText("Awaiting data", { exact: false })).toBeVisible();
   const duplicate = await page.request.post("/api/manual", {
     headers: { Origin: "http://127.0.0.1:3000" },
     form: { action: "create", provider: "LinkedIn", name, csv: "" },
   });
   expect(duplicate.status()).toBe(409);
-  await item.getByRole("button", { name: /Importar CSV/ }).click();
+  await item.getByRole("button", { name: /Import CSV/ }).click();
   const upload = (value: string) =>
     modal.locator("input[type=file]").setInputFiles({
       name: "datos.csv",
@@ -234,16 +232,14 @@ test("alta manual, CSV y eliminación en móvil", async ({ page }) => {
       buffer: Buffer.from("fecha,metrica,valor\n2026-12-01,clics," + value),
     });
   await upload("-1");
-  await expect(modal.getByRole("alert")).toContainText("Fila 2");
+  await expect(modal.getByRole("alert")).toContainText("Row 2");
   await upload("123");
   await expect(modal.getByText("123")).toBeVisible();
-  await modal.getByText("Guardar datos").click();
-  await expect(item.getByText(/1 fila/)).toBeVisible();
-  await expect(
-    page.getByText("Datos actualizados.", { exact: true }),
-  ).toBeVisible();
+  await modal.getByText("Save data").click();
+  await expect(item.getByText(/1 row/)).toBeVisible();
+  await expect(page.getByText("Data updated.", { exact: true })).toBeVisible();
   await page.reload();
-  await item.getByText("Ver datos").click();
+  await item.getByText("View data").click();
   await expect(item.getByText("123")).toBeVisible();
   await page.screenshot({
     path: "test-results/integrations.png",
@@ -255,10 +251,10 @@ test("alta manual, CSV y eliminación en móvil", async ({ page }) => {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await item.getByText("Eliminar", { exact: true }).click();
-  await modal.getByText("Confirmar eliminación").click();
+  await item.getByText("Delete", { exact: true }).click();
+  await modal.getByText("Confirm deletion").click();
   await expect(item).toHaveCount(0);
-  await expect(page.getByText("Integración eliminada.")).toBeVisible();
+  await expect(page.getByText("Integration deleted.")).toBeVisible();
 });
 test("navegación adaptable, movimiento reducido y logotipos", async ({
   page,
@@ -271,7 +267,7 @@ test("navegación adaptable, movimiento reducido y logotipos", async ({
     "animation-name",
     "none",
   );
-  await page.getByRole("link", { name: "Integraciones" }).click();
+  await page.getByRole("link", { name: "Integrations" }).click();
   await expect(page.locator(".sourceCard img")).toHaveCount(3);
   await page.waitForFunction(() =>
     Array.from(
@@ -280,16 +276,16 @@ test("navegación adaptable, movimiento reducido y logotipos", async ({
   );
   await page.screenshot({ path: "test-results/sources.png" });
   await page.setViewportSize({ width: 360, height: 740 });
-  const menu = page.getByRole("button", { name: "Menú" });
+  const menu = page.getByRole("button", { name: "Menu" });
   await menu.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("link", { name: "Resumen" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Overview" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
   await page.setViewportSize({ width: 1280, height: 820 });
   await expect(menu).toBeHidden();
-  await page.getByRole("link", { name: "Resumen" }).click();
-  await page.getByLabel("Indicador de tendencia").selectOption("2");
+  await page.getByRole("link", { name: "Overview" }).click();
+  await page.getByLabel("Trend metric").selectOption("2");
   await page.locator(".plot").hover();
   await expect(page.locator(".tooltip")).toContainText("%");
   await page.screenshot({ path: "test-results/trend.png" });
@@ -319,10 +315,10 @@ test("pie legal, barra lateral, resumen y detalle por canal", async ({
   await checkFooter();
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
-  await button("Contraer barra lateral").click();
+  await button("Collapse sidebar").click();
   await expect(page.locator(".navLinks")).toHaveCSS("width", "62px");
-  await expect(page.getByRole("link", { name: "Canales" })).toBeVisible();
-  await button("Expandir barra lateral").click();
+  await expect(page.getByRole("link", { name: "Channels" })).toBeVisible();
+  await button("Expand sidebar").click();
   await expect(page.locator(".sourceHealth")).toBeVisible();
 
   await expect(page.locator(".overview .kpi")).toHaveCount(4);
@@ -343,37 +339,37 @@ test("pie legal, barra lateral, resumen y detalle por canal", async ({
     ).toBe(true);
   }
   await page.setViewportSize({ width: 1440, height: 950 });
-  await page.getByRole("link", { name: "Canales" }).click();
-  await expect(page.locator("h1")).toHaveText("Canales");
+  await page.getByRole("link", { name: "Channels" }).click();
+  await expect(page.locator("h1")).toHaveText("Channels");
   await expect(page.locator(".plot rect")).toHaveCount(30);
   await expect(page.locator(".detailCard")).toHaveCount(5);
   await expect(page.locator(".detailCard").first()).toContainText(
-    "Búsqueda orgánica",
+    "Organic search",
   );
   await page.screenshot({
     path: "test-results/channels.png",
     fullPage: true,
     animations: "disabled",
   });
-  await button("Ver tabla de detalle").click();
+  await button("Show detailed table").click();
   await expect(page.locator(".breakdown tbody tr")).toHaveCount(5);
-  await button("Ver gráficos de detalle").click();
-  await button("Ver líneas").click();
+  await button("Show detailed charts").click();
+  await button("Show lines").click();
   await expect(page.locator(".plot rect")).toHaveCount(0);
-  await button("Ver barras").click();
+  await button("Show bars").click();
   await expect(page.locator(".plot rect")).toHaveCount(30);
-  await page.getByLabel("Indicador de tendencia").selectOption("2");
-  await expect(page.locator(".metricTitle")).toContainText("CTR orgánico");
-  await expect(page.locator(".indicators")).toContainText("Sesiones");
-  await button("Campañas de email").click();
+  await page.getByLabel("Trend metric").selectOption("2");
+  await expect(page.locator(".metricTitle")).toContainText("Organic CTR");
+  await expect(page.locator(".indicators")).toContainText("Sessions");
+  await button("Email campaigns").click();
   await expect(page.locator(".detailCard")).toHaveCount(3);
   await page.locator(".detailData summary").first().click();
   await expect(page.locator(".detailData[open] tbody tr")).toHaveCount(30);
-  await button("Ver tabla de detalle").click();
+  await button("Show detailed table").click();
   await expect(page.locator(".breakdown tbody tr")).toHaveCount(3);
-  await button("Páginas de entrada").click();
+  await button("Landing pages").click();
   await expect(page.locator(".breakdown tbody tr")).toHaveCount(5);
-  await button("Ver gráficos de detalle").click();
+  await button("Show detailed charts").click();
   for (const width of [959, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 820 });
     await page.screenshot({
@@ -402,7 +398,7 @@ test("fondo de acceso animado, pausa y movimiento reducido", async ({
     glow.evaluate((el) => getComputedStyle(el, "::after").transform);
   const initial = await position();
   await expect.poll(position).not.toBe(initial);
-  await page.getByRole("button", { name: "Pausar animación" }).click();
+  await page.getByRole("button", { name: "Pause animation" }).click();
   const playback = () =>
     glow.evaluate((el) =>
       el.getAnimations({ subtree: true }).map((a) => a.playState),
@@ -412,16 +408,16 @@ test("fondo de acceso animado, pausa y movimiento reducido", async ({
     path: "test-results/login-light.png",
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Reanudar animación" }).click();
+  await page.getByRole("button", { name: "Resume animation" }).click();
   await expect.poll(playback).toEqual(["running", "running"]);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(playback).toEqual([]);
   await expect(
-    page.getByRole("button", { name: "Pausar animación" }),
+    page.getByRole("button", { name: "Pause animation" }),
   ).toBeHidden();
-  await page.getByRole("button", { name: "Mostrar contraseña" }).click();
+  await page.getByRole("button", { name: "Show password" }).click();
   await expect(page.locator("#password")).toHaveAttribute("type", "text");
-  await page.getByRole("button", { name: "Ocultar contraseña" }).click();
+  await page.getByRole("button", { name: "Hide password" }).click();
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: width === 1440 ? 950 : 844 });
     await page.emulateMedia({
@@ -444,7 +440,7 @@ test("fondo de acceso animado, pausa y movimiento reducido", async ({
 
 test("alta de API, sustitución y borrado sin sincronizar", async ({ page }) => {
   await login(page, "admin");
-  await page.getByRole("link", { name: "Integraciones" }).click();
+  await page.getByRole("link", { name: "Integrations" }).click();
   const name = "API de prueba " + secret().slice(0, 8);
   const target = "https://api.example.com/v1";
   const credential = "test-" + secret();
@@ -457,27 +453,27 @@ test("alta de API, sustitución y borrado sin sincronizar", async ({ page }) => 
     external.push(route.request().url());
     return route.abort();
   });
-  await page.getByRole("button", { name: "Añadir integración" }).click();
+  await page.getByRole("button", { name: "Add integration" }).click();
   await modal.getByText("API", { exact: true }).click();
-  await modal.getByText("Continuar").click();
-  const provider = modal.getByLabel("Plataforma");
+  await modal.getByText("Continue").click();
+  const provider = modal.getByLabel("Platform");
   await provider.selectOption("brevo");
-  await expect(modal.getByLabel("ID de cuenta de Brevo")).toBeVisible();
-  const key = modal.getByLabel("Clave API", { exact: true });
+  await expect(modal.getByLabel("Brevo account ID")).toBeVisible();
+  const key = modal.getByLabel("API key", { exact: true });
   await key.fill("ficticia");
   await provider.selectOption("ga4");
   await expect(key).toHaveCount(0);
-  await expect(modal.getByText(/OAuth 2.0 requiere/)).toBeVisible();
+  await expect(modal.getByText(/OAuth 2.0 requires/)).toBeVisible();
   await provider.selectOption("custom");
-  await modal.getByLabel("Autenticación").selectOption("bearer");
-  await expect(modal.getByLabel("Token Bearer", { exact: true })).toHaveValue(
+  await modal.getByLabel("Authentication").selectOption("bearer");
+  await expect(modal.getByLabel("Bearer token", { exact: true })).toHaveValue(
     "",
   );
-  await expect(modal.getByLabel("Cabecera de la clave")).toHaveCount(0);
-  await modal.getByLabel("Autenticación").selectOption("key");
+  await expect(modal.getByLabel("API key header")).toHaveCount(0);
+  await modal.getByLabel("Authentication").selectOption("key");
   await expect(key).toHaveValue("");
   await expect(key).toHaveAttribute("type", "password");
-  await modal.getByLabel("Nombre de la integración").fill(name);
+  await modal.getByLabel("Integration name").fill(name);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(modal).toBeVisible();
@@ -488,38 +484,38 @@ test("alta de API, sustitución y borrado sin sincronizar", async ({ page }) => 
     path: "test-results/api-form.png",
     animations: "disabled",
   });
-  const url = modal.getByLabel("URL de la API");
+  const url = modal.getByLabel("API URL");
   await url.fill(target + "?key=example");
   await key.fill(credential);
-  await modal.getByText("Guardar API").click();
+  await modal.getByText("Save API").click();
   await expect(modal.getByRole("alert")).toContainText("HTTPS");
   await url.fill(target);
-  await modal.getByText("Guardar API").click();
-  await expect(item).toContainText("Sin verificar");
+  await modal.getByText("Save API").click();
+  await expect(item).toContainText("Unverified");
   await page.reload();
   await expect(item).toContainText(target);
   expect((await page.content()).includes(credential)).toBe(false);
-  await item.getByRole("button", { name: /Cambiar credencial/ }).click();
+  await item.getByRole("button", { name: /Replace credential/ }).click();
   await expect(key).toHaveValue("");
   await key.fill("ficticia-nueva");
-  await modal.getByText("Guardar credencial").click();
-  await expect(page.getByText("Credencial actualizada.")).toBeVisible();
-  await item.getByText("Eliminar", { exact: true }).click();
-  await modal.getByText("Confirmar eliminación").click();
+  await modal.getByText("Save credential").click();
+  await expect(page.getByText("Credential updated.")).toBeVisible();
+  await item.getByText("Delete", { exact: true }).click();
+  await modal.getByText("Confirm deletion").click();
   await expect(item).toHaveCount(0);
-  await page.getByRole("button", { name: "Añadir integración" }).click();
+  await page.getByRole("button", { name: "Add integration" }).click();
   await modal.getByText("API", { exact: true }).click();
-  await modal.getByText("Continuar").click();
+  await modal.getByText("Continue").click();
   await provider.selectOption("ga4");
-  await modal.getByLabel("Nombre de la integración").fill(name);
-  await modal.getByLabel("ID de propiedad de GA4").fill("123456");
-  await modal.getByText("Guardar API").click();
-  await expect(item).toContainText("Autorización pendiente");
+  await modal.getByLabel("Integration name").fill(name);
+  await modal.getByLabel("GA4 property ID").fill("123456");
+  await modal.getByText("Save API").click();
+  await expect(item).toContainText("Pending authorization");
   await expect(
-    item.getByRole("button", { name: /Cambiar credencial/ }),
+    item.getByRole("button", { name: /Replace credential/ }),
   ).toHaveCount(0);
-  await item.getByText("Eliminar", { exact: true }).click();
-  await modal.getByText("Confirmar eliminación").click();
+  await item.getByText("Delete", { exact: true }).click();
+  await modal.getByText("Confirm deletion").click();
   await expect(item).toHaveCount(0);
   expect(await demo.innerText()).toBe(previous);
   expect(external).toEqual([]);

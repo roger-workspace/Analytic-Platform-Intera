@@ -52,14 +52,10 @@ export async function POST(req: Request) {
         let credential = null;
         if (api.auth === "oauth") {
           if (value !== null || action === "replace")
-            return invalid("OAuth no admite claves manuales.");
+            return invalid("OAuth does not accept a manual key.");
         } else {
           const key = encryptionKey();
-          if (!key)
-            return invalid(
-              "Credential storage is unavailable.",
-              503,
-            );
+          if (!key) return invalid("Credential storage is unavailable.", 503);
           if (typeof value !== "string" || !/^[!-~]{1,4096}$/.test(value))
             return invalid(
               "Enter a key or token of up to 4096 characters without spaces or prefixes.",
@@ -93,6 +89,13 @@ export async function POST(req: Request) {
       }
       await audit(c, user, "api:" + action, id);
       return Response.json({ ok: true });
+    }).catch((error: unknown) => {
+      if ((error as { code?: string })?.code === "23503")
+        return invalid(
+          "Disconnect the live source before deleting its configuration.",
+          409,
+        );
+      throw error;
     })) ?? invalid("Sign in again.", 401)
   );
 }

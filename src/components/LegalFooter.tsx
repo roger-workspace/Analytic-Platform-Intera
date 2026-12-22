@@ -19,10 +19,7 @@ export function LegalFooter() {
               rel="noopener noreferrer"
             >
               {title}
-              <span className="sr-only">
-                {" "}
-                (opens in a new tab)
-              </span>
+              <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </li>
         ))}

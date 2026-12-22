@@ -15,7 +15,7 @@ const identifiers = {
 const targets = {
   custom: [
     "API URL",
-    "https://api.ejemplo.com/v1",
+    "https://api.example.com/v1",
     "Use an HTTPS URL without keys or query parameters.",
   ],
   brevo: [
@@ -30,7 +30,7 @@ const targets = {
   ],
   search: [
     "Search Console property",
-    "sc-domain:ejemplo.com",
+    "sc-domain:example.com",
     "Enter a domain with the sc-domain: prefix or the HTTPS property URL.",
   ],
 };
@@ -41,8 +41,8 @@ export function Credential({ id, bearer }: { id: string; bearer: boolean }) {
     <>
       <label htmlFor={id}>{bearer ? "Bearer token" : "API key"}</label>
       <span id={id + "-hint"}>
-        Use test credentials only{bearer && " without the Bearer prefix"}. Se
-        guardará cifrada.
+        Use test credentials only{bearer && " without the Bearer prefix"}. The
+        credential will be encrypted.
       </span>
       <div className="apiCredential">
         <input
@@ -94,7 +94,8 @@ export function ApiFields({ keysEnabled }: { keysEnabled: boolean }) {
       </select>
       {!keysEnabled && (
         <p className="hint">
-          Only OAuth setup is available. The server needs an encryption key to store credentials.
+          Only OAuth setup is available. The server needs an encryption key to
+          store credentials.
         </p>
       )}
       <label htmlFor="api-name">Integration name</label>
@@ -158,9 +159,9 @@ export function ApiFields({ keysEnabled }: { keysEnabled: boolean }) {
       )}
       {method === "oauth" ? (
         <p className="hint">
-          OAuth 2.0 requiere autorización en{" "}
-          {provider === "custom" ? "the platform" : "Google"}. Este paso solo
-          guarda la configuración. La autorización queda pendiente.
+          OAuth 2.0 requires authorization from{" "}
+          {provider === "custom" ? "the platform" : "Google"}. This step saves
+          the configuration only. Authorization remains pending.
         </p>
       ) : (
         <Credential

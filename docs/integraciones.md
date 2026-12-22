@@ -4,16 +4,16 @@ Estado inicial desactivado. No hay cuentas vinculadas, consentimiento registrado
 
 ## Inspección local
 
-Con los servicios locales iniciados, abre [Integraciones](http://127.0.0.1:3000/integraciones) con una sesión de Administración. Si el navegador te lleva al acceso, inicia sesión y vuelve a abrir el enlace. La página es independiente del menú de la demo. Se puede inspeccionar sin instalar el esquema y sin credenciales de proveedores. Los indicadores y las descargas solo se habilitan cuando hay datos autorizados para el periodo.
+Con los servicios locales iniciados, abre [Integraciones](http://127.0.0.1:3000/integraciones) con una sesión de Administración. Si el navegador te lleva al acceso, inicia sesión y vuelve a abrir el enlace. También puedes pulsar **Live data** en la cabecera de la demo. Se puede inspeccionar sin instalar el esquema y sin credenciales de proveedores. Los indicadores y las descargas solo se habilitan cuando hay datos autorizados para el periodo.
 
-En el despliegue actual la ruta y las descargas se bloquean por defecto. La vista solo consulta PostgreSQL. Las solicitudes a proveedores se ejecutan desde un proceso privado independiente. Los secretos de marketing no se pasan al navegador ni se suministran a la aplicación web.
+En el despliegue actual la ruta y las descargas se bloquean por defecto. El panel lee las métricas de PostgreSQL. La web puede gestionar autorizaciones si se habilita expresamente. Solo el proceso privado consulta las métricas de los proveedores.
 
 ## Recorrido de los datos
 
 1. Un administrador autorizado provisiona una cuenta por proveedor y los permisos de lectura en el esquema opcional. Se puede deshabilitar una fuente sin perder su histórico.
 2. El proceso de sincronización comprueba los permisos, solicita solo agregados, limita la paginación y valida fechas, métricas, cantidades y duplicados. Las respuestas HTTP tienen un límite de 15 segundos por intento. Los errores transitorios se reintentan hasta dos veces. Si el proveedor pide una espera larga, el proceso aplaza la consulta.
 3. PostgreSQL registra por fuente y día de ejecución los intentos, intervalo, resultado, fecha, días ausentes y código de error. Las métricas se identifican por proveedor, cuenta, día y métrica. Los cambios de una carga se guardan en una única sentencia atómica. Un bloqueo de sesión evita ejecutar dos veces la misma fuente a la vez.
-4. Si hay un error se conserva la última carga válida. Una respuesta vacía no sustituye un histórico. Si se omiten fechas se marca la carga parcial y se mantienen las lecturas anteriores disponibles. Un día nunca observado se muestra como N/D. Un cero comunicado por el proveedor se conserva como cero.
+4. Si hay un error se conserva la última carga válida. Una respuesta vacía no sustituye un histórico. Si se omiten fechas se marca la carga parcial y se mantienen las lecturas anteriores disponibles. Un día nunca observado se muestra como N/A. Un cero comunicado por el proveedor se conserva como cero.
 5. La vista y los informes PDF y Excel consultan la misma función y vuelven a verificar la sesión y los permisos. Cada descarga consulta la versión disponible en ese momento. Los gráficos tienen tablas diarias. Las comparaciones utilizan semanas de lunes a domingo o meses naturales y omiten la variación si falta cobertura. Se muestra un aviso en pantalla al caer al menos un 20 % un recuento comparable. No se envían correos ni se ejecutan acciones externas.
 
 ## Adaptadores preparados
@@ -28,30 +28,27 @@ Se realizan consultas paginadas. En Brevo se solicita un intervalo UTC por día 
 
 Para ampliar el catálogo, añade un contrato de métricas y sus unidades en `src/server/connectors/live/model.ts`, un adaptador con `verify` y `extract`, la selección de credenciales en el proceso privado, reglas de agregación en `report.ts`, una migración opcional y pruebas sin red. Google Ads, YouTube, LinkedIn y Webflow aún no tienen adaptadores reales. Los webhooks y la distribución de alertas quedan fuera del proceso diario.
 
-## Puesta en marcha posterior a la autorización
+## Activación posterior a la autorización de INTERA
 
-**No ejecutar sobre la demo publicada.** Antes de activar la lectura real, utilizar una instalación aprobada con identidades individuales de confianza, renovar cualquier credencial expuesta y confirmar el alojamiento. No habilitar el acceso de usuarios de prueba a datos corporativos.
+Usar una instalación aprobada con cuentas individuales de confianza. Mantener desactivada la lectura real en la demo pública. Renovar antes las credenciales que hayan quedado expuestas. Guardar los secretos en el gestor de cada entorno y excluirlos de los registros y del repositorio.
 
-1. Revisar y aplicar expresamente `supabase/migrations/optional/001_live.sql` una sola vez en la base aprobada que tenga el rol `hub` y la función `public.actor()`. El instalador normal recorre solo los SQL del primer nivel. No hace falta repetir la carga de demostración ni ejecutar `npm run online`.
-2. El propietario de la base crea un usuario de servicio `intera_worker` sin permisos administrativos, con acceso al rol `intera_sync` mediante `SET ROLE`. El proceso requiere una conexión directa o de sesión con TLS verificado. No usar la conexión de transacciones del servidor web. El esquema concede lectura a `hub` con políticas por fila. Configurar los UUID permitidos en `intera_live.readers` y las cuentas en `intera_live.sources`. Se requiere además el rol Administración de la aplicación. Esta versión presupone una organización y una cuenta por proveedor.
-3. En Google, configurar el [consentimiento OAuth de acceso sin conexión](https://developers.google.com/identity/protocols/oauth2/web-server) con el permiso de solo lectura de Analytics o Search Console. El módulo `consent.ts` prepara el enlace y valida la devolución con estado de un uso, sesión, caducidad y PKCE. Falta vincular esta operación con una ruta privada de administración y el almacén de secretos aprobado. También se puede provisionar la concesión previamente fuera de la aplicación. El proceso renueva el token de acceso al ejecutar la consulta. Si se revoca el permiso, se requiere una nueva autorización.
-4. Entregar los secretos solo al proceso privado a través del gestor de secretos. No incluirlos en el código, los registros ni el repositorio. Activar únicamente fuentes comprobadas cambiando `enabled` en la tabla de fuentes.
+1. Con las migraciones 001 a 003 de la aplicación ya instaladas, aplicar una sola vez [001_live.sql](../supabase/migrations/optional/001_live.sql) y después [002_managed.sql](../supabase/migrations/optional/002_managed.sql) como propietario. Omitir las que ya estén aplicadas. El instalador normal omite las migraciones opcionales. No ejecutar `npm run online` ni restaurar la demo para este cambio.
+2. Crear el usuario de servicio `intera_worker` sin permisos administrativos y concederle el rol `intera_sync` para usar `SET ROLE`. Registrar en `intera_live.readers(user_id)` únicamente los UUID aprobados con rol `admin`. El propietario registra en `intera_live.sources(provider,account)` una cuenta por proveedor, inicialmente con `enabled=false`. Usar `ga4` con el ID numérico de propiedad, `search` con la propiedad exacta de Search Console (incluido `sc-domain:` o el prefijo HTTPS), y `brevo` con el identificador numérico de la cuenta.
+3. Para Google, habilitar Analytics Data API y Search Console API y registrar el cliente web con la URI exacta `<LIVE_APP_ORIGIN>/api/live/callback`. Cada autorización solicita acceso de lectura para el proveedor elegido. El estado de OAuth caduca en cinco minutos, se vincula a la sesión y solo se usa una vez. La web utiliza PKCE y guarda el token de renovación cifrado. El proceso privado renueva el token de acceso.
+4. Configurar las variables de la tabla y desplegar la web. El panel requiere autorización individual incluso cuando está activo. Mantener la configuración base de la aplicación, incluido `DATA_MODE=demo`, para que el resumen de ejemplo siga aislado.
+5. En **Integrations → Add integration → API** registrar la configuración con el identificador exacto. Los campos de credencial de la demo son solo para pruebas. Para Brevo usar una clave ficticia en ese formulario. En **Saved APIs → Set up live sync**, elegir **Authorize with Google** o introducir la clave autorizada únicamente en **Live Brevo API key**. La autorización pone la primera carga en cola. Una API personalizada no inicia consultas.
+6. Ejecutar `npm run sync:schedule` como servicio privado supervisado con Node 24, las dependencias de desarrollo instaladas y los secretos del proceso. Como alternativa, programar `npm run sync:live` cada 15 minutos. Elegir un solo mecanismo. El despliegue de la web en Vercel no instala este servicio.
 
-| Configuración privada | Finalidad |
+| Entorno | Configuración |
 | --- | --- |
-| `LIVE_SYNC_DATABASE_URL`, `LIVE_SYNC_DATABASE_CA` | Conexión del usuario de servicio por sesión y certificado raíz en base64. |
-| `LIVE_GOOGLE_CLIENT_ID`, `LIVE_GOOGLE_CLIENT_SECRET` | Cliente de Google aprobado. |
-| `LIVE_GA4_REFRESH_TOKEN`, `LIVE_SEARCH_REFRESH_TOKEN` | Autorizaciones independientes y limitadas por fuente. |
-| `LIVE_BREVO_KEY` | Clave de la cuenta autorizada. El adaptador solo hace lecturas. |
-| `LIVE_SYNC_ENABLED` | La tarea exige el valor explícito `yes`. |
+| Web | `LIVE_REPORTS_ENABLED=yes` permite consultar el panel. Para gestionar las conexiones, añadir `LIVE_MANAGEMENT_ENABLED=yes` y `LIVE_APP_ORIGIN` con el origen HTTPS exacto sin barra final. |
+| Web y proceso | `LIVE_CREDENTIAL_KEY` con 32 bytes aleatorios en 64 caracteres hexadecimales, independiente de `API_INTEGRATIONS_KEY`. Para Google, añadir `LIVE_GOOGLE_CLIENT_ID` y `LIVE_GOOGLE_CLIENT_SECRET`. |
+| Solo proceso | `LIVE_SYNC_ENABLED=yes`, `LIVE_SYNC_DATABASE_URL` con esquema `postgres://`, usuario de servicio y conexión directa o de sesión por el puerto 5432, y `LIVE_SYNC_DATABASE_CA` con el certificado raíz en base64. El pool de transacciones de la web es incompatible con los bloqueos de sesión. |
 
-5. En una máquina privada supervisada con Node 24, dependencias de desarrollo instaladas y las variables anteriores, usar `node_modules/.bin/tsx scripts/sync-live.ts --schedule`. Alternativamente, invocar una vez cada 15 minutos sin esa opción desde un planificador autorizado. Usar un solo mecanismo. No se instala ningún proceso automáticamente.
-6. La tarea comienza a las 09:00 de Madrid o en la primera ejecución posterior del día. Carga inicialmente 90 días por fuente. Una ejecución correcta o parcial se omite el resto del día. Los fallos admiten hasta tres intentos diarios por fuente. Los huecos por interrupciones largas se recuperan en ventanas de hasta 90 días. Revisar el estado de cada fuente y contrastar las cifras con el panel original antes de habilitar los informes.
-7. Solo tras esas comprobaciones, habilitar la vista en la instalación aprobada mediante `LIVE_REPORTS_ENABLED=yes` en el servidor web. Este indicador es independiente del proceso de extracción. La página abierta vuelve a consultar la base cada cinco minutos y al recuperar visibilidad. Las métricas pueden tener un retraso propio del proveedor.
-8. Para detener la extracción, parar el proceso y retirar la habilitación. Desactivar la fuente en la base impide nuevas lecturas de esa fuente y oculta los agregados en la vista. Para retirar permisos, revocar las concesiones en los proveedores y retirar los secretos y los lectores autorizados.
+## Operación y pruebas
 
-## Pruebas sin cuentas reales
+El servicio comprueba la cola al arrancar y cada 15 minutos. La primera carga abarca 90 días. La actualización diaria comienza a partir de las 09:00 de Madrid. **Sync now** solicita una ejecución en el siguiente ciclo, incluso antes de las 09:00. El panel visible se actualiza cada cinco minutos y cada 30 segundos si hay solicitudes pendientes. Verificar los totales y la cobertura con el proveedor antes de distribuir informes.
 
-- `npm run lint`, `npm run typecheck`, `npm test` y `npm run build` verifican el proyecto. Los adaptadores usan respuestas de prueba inyectadas en memoria.
-- `node_modules/.bin/tsx scripts/check-live.ts` requiere PostgreSQL local de demostración sin el esquema opcional instalado. Crea el esquema y prueba las políticas, fallos e idempotencia dentro de una transacción que revierte al terminar.
-- `npm run test:e2e -- tests/live.spec.ts` verifica la vista local sin fuentes, el control de acceso, la ausencia de descargas sin datos y la navegación en móvil y escritorio. Las pruebas bloquean las peticiones del navegador a dominios externos.
+**Disconnect** elimina la credencial guardada, detiene nuevas cargas y oculta los datos anteriores. El histórico permanece en PostgreSQL. Para retirar el acceso externo, revocar también la concesión o la clave en el proveedor. Antes de borrar una configuración vinculada hay que desconectarla.
+
+`npm run test:live` inicia PostgreSQL temporal en el puerto local 55439 y usa respuestas simuladas. Comprueba los tres adaptadores, los permisos, el consentimiento de un solo uso, la carga inicial, los totales del panel, los reintentos y la desconexión. No necesita cuentas de marketing.

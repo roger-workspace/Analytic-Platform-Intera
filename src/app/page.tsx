@@ -1,3 +1,4 @@
+import { liveAccess, management } from "./integraciones/access";
 import { LegalFooter } from "@/components/LegalFooter";
 import { Detail } from "@/components/Detail";
 import { Navigation } from "@/components/Navigation";
@@ -5,7 +6,7 @@ import { Integrations, AddIntegration } from "@/components/Integrations";
 import type { Integration } from "@/manual";
 import { listApis } from "@/server/api-integrations";
 import { Theme } from "@/components/Theme";
-import { es } from "../messages";
+import { t } from "../messages";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -20,17 +21,22 @@ import {
 } from "lucide-react";
 import { authorized, querySummary, signature, roles } from "@/server/access";
 import { choices, defaultPeriod } from "@/server/periods";
-import { format, type Summary } from "@/server/metrics";
+import {
+  format,
+  type Summary,
+  displaySummary,
+  originalSnapshot,
+} from "@/server/metrics";
 import { Brand, Demo } from "@/components/Brand";
 import { Dates, Export } from "@/components/Controls";
 import { Trend, Channels, ChannelRing, Indicators } from "@/components/Charts";
 import { signOut } from "./actions";
 const nav = [
-  ["overview", es.overview, LayoutDashboard],
-  ["channels", es.channels, ChartNoAxesCombined],
-  ["reports", es.reports, FileText],
-  ["integrations", es.integrations, Blocks],
-  ["admin", es.admin, Settings2],
+  ["overview", t("overview"), LayoutDashboard],
+  ["channels", t("channels"), ChartNoAxesCombined],
+  ["reports", t("reports"), FileText],
+  ["integrations", t("integrations"), Blocks],
+  ["admin", t("admin"), Settings2],
 ] as const;
 function Breakdown({
   title,
@@ -49,7 +55,16 @@ function Breakdown({
           <caption className="sr-only">{title}</caption>
           <thead>
             <tr>
-              {[title.split(" ")[0], unit, es.previous, es.change].map((t) => (
+              {[
+                title === t("pages")
+                  ? "Page"
+                  : title === t("campaigns")
+                    ? "Campaign"
+                    : "Channel",
+                unit,
+                t("previous"),
+                t("change"),
+              ].map((t) => (
                 <th key={t} scope="col">
                   {t}
                 </th>
@@ -72,7 +87,7 @@ function Breakdown({
           </tbody>
         </table>
       </div>
-      {!rows.length && <p>{es.noData}</p>}
+      {!rows.length && <p>{t("noData")}</p>}
     </section>
   );
 }
@@ -87,8 +102,8 @@ export default async function Home({
     const { summary, connections, daily } = await querySummary(c, period);
     const report = (
       await c.query(
-        "select id,created_at::text as revision,(extract(epoch from now())*1000)::bigint as stamp from reports where org='demo' and period=$1 and snapshot=$2::jsonb",
-        [period.key, summary],
+        "select id,created_at::text as revision,(extract(epoch from now())*1000)::bigint as stamp from reports where org='demo' and period=$1 and snapshot in ($2::jsonb,$3::jsonb)",
+        [period.key, summary, originalSnapshot(summary)],
       )
     ).rows[0];
     const expires = Number(report?.stamp) + 900000;
@@ -108,6 +123,8 @@ export default async function Home({
         )
       : [];
     const managing = params.view === "integrations" && user.role === "admin";
+    const live = await liveAccess(c, user.role);
+    const managed = managing && live ? await management(c) : null;
     const apis = managing ? await listApis(c) : null;
     const manual = managing
       ? (
@@ -117,13 +134,17 @@ export default async function Home({
         ).rows
       : [];
     return {
-      summary,
+      summary: displaySummary(summary),
       connections,
       role: user.role,
       links,
-      manual,
+      manual: manual.map((r) =>
+        r.provider === "Otra fuente" ? { ...r, provider: "Other source" } : r,
+      ),
       daily,
       apis,
+      live,
+      managed,
     };
   });
   if (!result) redirect("/acceso");
@@ -133,16 +154,16 @@ export default async function Home({
   const dated = ["overview", "reports", "channels"].includes(view);
 
   const pages = (
-    <Breakdown title={es.pages} unit={es.sessions} rows={s.pages} />
+    <Breakdown title={t("pages")} unit={t("sessions")} rows={s.pages} />
   );
   const campaigns = (
-    <Breakdown title={es.campaigns} unit="Deliveries" rows={s.campaigns} />
+    <Breakdown title={t("campaigns")} unit="Deliveries" rows={s.campaigns} />
   );
   return (
     <div className={view === "overview" ? "workspace home" : "workspace"}>
       <header>
         <a className="skip" href="#content">
-          {es.skip}
+          {t("skip")}
         </a>
         <div className="top">
           <Brand />
@@ -186,7 +207,16 @@ export default async function Home({
             </section>
           </Navigation>
           <div className="account">
-            <Demo />
+            {result.live ? (
+              <div className="modeChoice">
+                <Demo />
+                <Link href="/integraciones" prefetch={false}>
+                  {t("live")}
+                </Link>
+              </div>
+            ) : (
+              <Demo />
+            )}
             <Theme />
             <span className="profile">
               <span className="avatar" aria-hidden="true" title={roles[role]}>
@@ -195,7 +225,7 @@ export default async function Home({
               <span>{role === "admin" ? "Admin" : roles[role]}</span>
             </span>
             <form action={signOut}>
-              <button aria-label={es.logout} title={es.logout}>
+              <button aria-label={t("logout")} title={t("logout")}>
                 <LogOut size={18} />
               </button>
             </form>
@@ -259,8 +289,8 @@ export default async function Home({
                 tables={{
                   channels: (
                     <Breakdown
-                      title={es.acquisition}
-                      unit={es.sessions}
+                      title={t("acquisition")}
+                      unit={t("sessions")}
                       rows={s.channels}
                     />
                   ),
@@ -275,7 +305,7 @@ export default async function Home({
         {view === "reports" && (
           <section className="panel">
             <h2>
-              Report {period.kind === "week" ? "semanal" : "mensual"} ·{" "}
+              {period.kind === "week" ? "Weekly report" : "Monthly report"} ·{" "}
               {s.dates}
             </h2>
             <p className="my-4" role="status">
@@ -297,10 +327,10 @@ export default async function Home({
                   <tr>
                     {[
                       "Metric",
-                      es.source,
-                      es.current,
-                      es.previous,
-                      es.change,
+                      t("source"),
+                      t("current"),
+                      t("previous"),
+                      t("change"),
                       "Days",
                       "Updated (Madrid)",
                     ].map((t) => (
@@ -328,7 +358,7 @@ export default async function Home({
             {role !== "reader" && (
               <form method="post" action="/api/generate">
                 <input type="hidden" name="period" value={period.key} />
-                <button className="primary mt-6">{es.generate}</button>
+                <button className="primary mt-6">{t("generate")}</button>
               </form>
             )}
           </section>
@@ -339,6 +369,8 @@ export default async function Home({
             connections={connections}
             manual={result.manual}
             apis={result.apis}
+            managed={result.managed?.items}
+            live={result.live}
             saved={params.saved}
           />
         )}
@@ -346,8 +378,8 @@ export default async function Home({
           <section className="panel">
             <h2>Team permissions</h2>
             <p className="my-4">
-              Your role is {roles[role]}. Las invitaciones de prueba se gestionan
-              con el script local.
+              Your role is {roles[role]}. Demo invitations are managed with the
+              local script.
             </p>
             {Object.values(roles).map((r, i) => (
               <p key={r} className="py-3 border-t border-slate-200">

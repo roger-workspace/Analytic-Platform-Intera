@@ -1,3 +1,5 @@
+import { t } from "@/messages";
+import { SourceControls } from "./SourceControls";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
@@ -21,13 +23,22 @@ export const metadata = { title: "Live dashboard | INTERA" };
 export default async function IntegrationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; kind?: string }>;
+  searchParams: Promise<{ date?: string; kind?: string; sync?: string }>;
 }) {
   if (!previewEnabled()) notFound();
   const query = await searchParams;
   const report = await load(query.date, query.kind);
   if (!report) redirect("/");
   const { period: p, sources } = report;
+  const management = report.management;
+  const notice =
+    query.sync === "queued" && management?.items.some((r) => r.pending)
+      ? "Sync queued. The worker checks every 15 minutes."
+      : query.sync === "disconnected"
+        ? "Live source disconnected."
+        : query.sync === "invalid"
+          ? "Could not complete the request. Check the configuration and try again."
+          : null;
   const ready = sources.some((s) =>
     s.readings.some((m) => m.current.coverage > 0),
   );
@@ -44,21 +55,53 @@ export default async function IntegrationsPage({
       </header>
       <main>
         <div className="liveTitle">
-          <h1>Integrations</h1>
+          <h1>{t("liveTitle")}</h1>
           <span>
             <ShieldCheck size={16} />
-            Read only
+            {management ? "Authorized accounts" : "Read only"}
           </span>
         </div>
         <p>
-          Only approved accounts appear here. Demo data and CSV uploads stay separate.
+          Only approved accounts appear here. Demo data and CSV uploads stay
+          separate.
         </p>
+        {notice && (
+          <p className="hint" role="status">
+            {notice}
+          </p>
+        )}
+        {ready && (
+          <p>
+            {report.dates} · Compared with {report.before}
+          </p>
+        )}
+        {ready && (
+          <section className="liveTotals" aria-label="Period totals">
+            {sources.flatMap((s) =>
+              s.readings.map((m) => (
+                <a
+                  key={s.provider + m.name}
+                  className="panel"
+                  href={"#daily-" + s.provider}
+                >
+                  <span>{m.name}</span>
+                  <strong>{display(m.current.value, m.rate)}</strong>
+                  <small>
+                    {m.complete
+                      ? m.delta
+                      : "Coverage " + m.current.coverage + "/" + p.days.length}
+                  </small>
+                </a>
+              )),
+            )}
+          </section>
+        )}
         <div className="liveGrid">
           {providers.map((provider) => {
             const spec = catalog[provider],
               source = sources.find((s) => s.provider === provider);
             return (
-              <article className="panel" key={provider}>
+              <article className="panel" id={provider} key={provider}>
                 <div className="liveSource">
                   <span className="providerMark">
                     <Image
@@ -88,30 +131,41 @@ export default async function IntegrationsPage({
                 </strong>
                 {source && (
                   <p>
-                    Last successful sync {source.success ?? "N/A"} · Data through{" "}
-                    {source.through ?? "N/A"} · {spec.zone}
+                    Last successful sync {source.success ?? "N/A"} · Data
+                    through {source.through ?? "N/A"} · {spec.zone}
                   </p>
                 )}
                 {source?.status === "partial" && (
                   <p>
-                    Missing {source.missing} days in the latest sync. Previous readings have been retained.
+                    Missing {source.missing} days in the latest sync. Previous
+                    readings have been retained.
                   </p>
                 )}
+                {management?.items
+                  .filter((item) => item.provider === provider)
+                  .map((item) => (
+                    <SourceControls
+                      source={item}
+                      google={management.google}
+                      key={item.api_id}
+                    />
+                  ))}
               </article>
             );
           })}
         </div>
-        <Refresh />
+        <Refresh pending={!!management?.items.some((r) => r.pending)} />
         {!sources.length ? (
           <section className="panel liveEmpty">
             <Database size={30} />
             <h2>No live data yet</h2>
             <p>
-              After you authorize an account and the first sync completes, you will see its metrics, daily coverage and downloads here.
+              After you authorize an account and the first sync completes, you
+              will see its metrics, daily coverage and downloads here.
             </p>
             <span>
               <Clock3 size={15} />
-              Daily sync at 09:00 Madrid time is off.
+              Daily sync is off until an approved source is connected.
             </span>
           </section>
         ) : (
@@ -158,19 +212,21 @@ export default async function IntegrationsPage({
                 )}
               </div>
               <p>
-                Compared with {report.before}. Las cifras parciales incluyen
-                solo los días disponibles. N/D indica datos no disponibles.
+                Compared with {report.before}. Partial totals include available
+                days only. N/A means no data is available.
               </p>
             </section>
             {sources.map((s) => {
               const spec = catalog[s.provider];
               return (
-                <section className="panel" key={s.provider}>
+                <section
+                  className="panel"
+                  id={"daily-" + s.provider}
+                  key={s.provider}
+                >
                   <h2>{spec.title}</h2>
                   {s.provider === "brevo" && (
-                    <p>
-                      Cumulative campaign results by send date in UTC.
-                    </p>
+                    <p>Cumulative campaign results by send date in UTC.</p>
                   )}
                   <div className="liveGrid">
                     {s.readings.map((m) => {
@@ -186,13 +242,12 @@ export default async function IntegrationsPage({
                           </strong>{" "}
                           {m.delta}
                           <p>
-                            Previous {display(m.prior.value, m.rate)} · Coverage {m.current.coverage}/{p.days.length} days
+                            Previous {display(m.prior.value, m.rate)} · Coverage{" "}
+                            {m.current.coverage}/{p.days.length} days
                           </p>
                           {!m.complete && <p>Incomplete comparison</p>}
                           {m.alert && (
-                            <p className="negative">
-                              Down at least 20%
-                            </p>
+                            <p className="negative">Down at least 20%</p>
                           )}
                           <div className="liveBars" aria-hidden="true">
                             {m.current.daily.map((n, i) => (

@@ -143,3 +143,88 @@
     padding: 18px;
   }
 }
+
+.liveTotals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+}
+.liveTotals .panel {
+  display: grid;
+  padding: 16px;
+  gap: 4px;
+  font-size: 13px;
+}
+.liveTotals strong {
+  font-size: clamp(20px, 2vw, 30px);
+  letter-spacing: -0.04em;
+}
+.liveTotals a:hover {
+  border-color: var(--blue);
+}
+.liveTotals small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.liveHub .scroll {
+  overflow: auto;
+  max-height: 420px;
+}
+.liveHub .scroll thead {
+  position: sticky;
+  inset-block-start: 0;
+  background: var(--soft);
+  z-index: 1;
+}
+.liveHub .scroll tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--surface);
+}
+.liveGrid article {
+  grid-template-columns: minmax(0, 1fr);
+}
+.liveControls,
+.liveControls form,
+.liveControls label {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+}
+.liveControls {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.liveControls input {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-height: 44px;
+  width: 100%;
+  padding: 8px;
+  font-size: 1rem;
+}
+.liveControls button {
+  min-height: 44px;
+}
+.liveControls details button {
+  margin-top: 10px;
+}
+.liveHub article[id],
+.liveHub section[id] {
+  scroll-margin-top: 16px;
+}
+.liveHub article:target {
+  border-color: var(--blue);
+}
+@media (width <= 540px) {
+  .liveTotals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .liveTotals strong {
+    overflow-wrap: anywhere;
+  }
+}

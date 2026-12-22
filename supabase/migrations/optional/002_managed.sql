@@ -1,8 +1,9 @@
 -- Apply after 003_api_integrations.sql and optional/001_live.sql.
 -- Existing sources remain manually provisioned. No account is enabled here.
 begin;
+alter table intera_live.runs add column scheduled boolean not null default true;
 alter table intera_live.sources
-  add column api_id uuid unique references integration_setup.apis(id) on delete set null,
+  add column api_id uuid unique references integration_setup.apis(id) on delete restrict,
   add column sealed bytea,
   add column requested_at timestamptz,
   add column revision uuid not null default gen_random_uuid(),
@@ -10,7 +11,7 @@ alter table intera_live.sources
 
 -- Never let a demo credential or an arbitrary endpoint reach the live worker.
 create function intera_live.validate_link() returns trigger language plpgsql
-set search_path = pg_catalog as $$
+set search_path = pg_catalog, public as $$
 begin
   if old.api_id is not null and new.api_id is null then
     new.enabled := false;
@@ -35,7 +36,7 @@ grant update(requested_at) on intera_live.sources to intera_sync;
 create policy worker_ack on intera_live.sources for update to intera_sync
   using(enabled) with check(enabled);
 create function intera_live.manager() returns boolean language sql stable security invoker
-  set search_path = pg_catalog as $$
+  set search_path = pg_catalog, public as $$
   select public.permission('demo')='admin' and exists(
     select from intera_live.readers where user_id=public.actor())
 $$;

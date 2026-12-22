@@ -1,5 +1,5 @@
 "use client";
-import { es } from "../messages";
+import { t } from "../messages";
 import { useState } from "react";
 import {
   MousePointerClick,
@@ -198,7 +198,7 @@ function DailyChart({
     <section className="panel trend">
       <div className="flex justify-between items-center flex-wrap gap-2">
         {overview ? (
-          <h2>{es.daily}</h2>
+          <h2>{t("daily")}</h2>
         ) : (
           <div>
             <div className="metricTitle">
@@ -250,9 +250,9 @@ function DailyChart({
       </div>
       <div className="legend">
         <span />
-        {es.currentPeriod}
+        {t("currentPeriod")}
         <span />
-        {es.previousPeriod}
+        {t("previousPeriod")}
       </div>
       {table ? (
         <div
@@ -265,7 +265,7 @@ function DailyChart({
             <caption className="sr-only">{m.title}</caption>
             <thead>
               <tr>
-                {["Date", es.current, "Previous date", es.previous].map(
+                {["Date", t("current"), "Previous date", t("previous")].map(
                   (t) => (
                     <th key={t} scope="col">
                       {t}
@@ -289,8 +289,7 @@ function DailyChart({
       ) : (
         <figure
           aria-label={
-            m.title +
-            " per day. Select Show daily table to view the values."
+            m.title + " per day. Select Show daily table to view the values."
           }
         >
           <div
@@ -439,7 +438,7 @@ export function Channels({ data }: { data: Summary }) {
 
   return (
     <section className="panel traffic">
-      <h2>{es.traffic}</h2>
+      <h2>{t("traffic")}</h2>
       {total ? (
         <ul>
           {data.channels.map((r, i) => {
@@ -482,8 +481,8 @@ export function ChannelRing({ data }: { data: Summary }) {
   if (!total || !data.channels.length)
     return (
       <section className="panel channelRing">
-        <h2>{es.traffic}</h2>
-        <p>{es.noData}</p>
+        <h2>{t("traffic")}</h2>
+        <p>{t("noData")}</p>
       </section>
     );
   const segments: string[] = [];
@@ -498,14 +497,14 @@ export function ChannelRing({ data }: { data: Summary }) {
   }
   return (
     <section className="panel channelRing">
-      <h2>{es.traffic}</h2>
+      <h2>{t("traffic")}</h2>
       <div
         className="ring"
         style={{ background: "conic-gradient(" + segments.join(",") + ")" }}
       >
         <div>
           <strong>{format(total)}</strong>
-          {es.sessions}
+          {t("sessions")}
         </div>
       </div>
       <ul>

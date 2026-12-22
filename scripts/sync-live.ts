@@ -3,14 +3,17 @@ import { googleConnector } from "../src/server/connectors/live/google";
 import { brevoConnector } from "../src/server/connectors/live/brevo";
 import { client, sleep } from "../src/server/connectors/live/http";
 import { check } from "../src/server/connectors/live/model";
-import { synchronize, type ScheduledSource } from "../src/server/connectors/live/worker";
+import {
+  synchronize,
+  type ScheduledSource,
+} from "../src/server/connectors/live/worker";
 
 // Installed only on the private scheduler. Never load .env.local or .env.online here.
-import {reveal} from "../src/server/connectors/live/credentials";
+import { reveal } from "../src/server/connectors/live/vault";
 const env = process.env;
-function connector(source:ScheduledSource) {
-  const {provider,account,api_id,sealed}=source;
-  const token=api_id ? reveal({provider,account,api_id},sealed!) : null;
+function connector(source: ScheduledSource) {
+  const { provider, account, api_id, sealed } = source;
+  const token = api_id ? reveal({ provider, account, api_id }, sealed!) : null;
   const request = client(fetch);
   if (provider === "brevo")
     return brevoConnector(account, token ?? env.LIVE_BREVO_KEY ?? "", request);
@@ -20,10 +23,12 @@ function connector(source:ScheduledSource) {
     {
       clientId: env.LIVE_GOOGLE_CLIENT_ID ?? "",
       clientSecret: env.LIVE_GOOGLE_CLIENT_SECRET ?? "",
-      refreshToken: token ??
+      refreshToken:
+        token ??
         (provider === "ga4"
           ? env.LIVE_GA4_REFRESH_TOKEN
-          : env.LIVE_SEARCH_REFRESH_TOKEN) ?? "",
+          : env.LIVE_SEARCH_REFRESH_TOKEN) ??
+        "",
     },
     request,
   );
@@ -74,7 +79,7 @@ async function tick() {
   try {
     await run();
   } catch {
-    console.error("Sincronización desactivada o configuración no disponible.");
+    console.error("Sync disabled or configuration unavailable.");
     process.exitCode = 1;
   }
 }

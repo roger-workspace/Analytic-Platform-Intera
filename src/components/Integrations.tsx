@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
@@ -22,10 +23,11 @@ import {
   type ApiIntegration,
   type ApiAvailability,
 } from "@/api-integrations";
-import { es } from "@/messages";
+import { t } from "@/messages";
 import {
   providers,
   fields,
+  metricName,
   parseCSV,
   maxBytes,
   template,
@@ -83,7 +85,7 @@ function Preview({ rows }: { rows: Reading[] }) {
           {rows.map((row) => (
             <tr key={row.date + row.metric}>
               <th scope="row">{row.date}</th>
-              <td>{row.metric}</td>
+              <td>{metricName(row.metric)}</td>
               <td>{row.value.toLocaleString("en-GB")}</td>
             </tr>
           ))}
@@ -119,7 +121,7 @@ function Editor({ action, record, availability }: EditorProps) {
   const title = creating
     ? !intro && api
       ? "Configure API"
-      : es.addIntegration
+      : t("addIntegration")
     : deleting
       ? "Delete integration"
       : apiRecord
@@ -186,9 +188,7 @@ function Editor({ action, record, availability }: EditorProps) {
       else router.replace(url, { scroll: false });
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Could not save. Please try again.",
+        e instanceof Error ? e.message : "Could not save. Please try again.",
       );
       setPending(false);
       requestAnimationFrame(() =>
@@ -206,7 +206,7 @@ function Editor({ action, record, availability }: EditorProps) {
         onClick={open}
       >
         <Icon size={16} />
-        {creating ? es.addIntegration : deleting ? "Delete" : title}
+        {creating ? t("addIntegration") : deleting ? "Delete" : title}
       </button>
       <dialog
         className="manualDialog"
@@ -224,7 +224,7 @@ function Editor({ action, record, availability }: EditorProps) {
           <button
             disabled={pending}
             type="button"
-            aria-label={es.close}
+            aria-label={t("close")}
             onClick={() => ref.current?.close()}
           >
             <X size={20} />
@@ -267,17 +267,21 @@ function Editor({ action, record, availability }: EditorProps) {
                 <>
                   <ol>
                     <li>
-                      Select Brevo, Google Analytics 4, Search Console or another platform.
+                      Select Brevo, Google Analytics 4, Search Console or
+                      another platform.
                     </li>
                     <li>
-                      For a custom API, have the HTTPS URL and authentication method ready.
+                      For a custom API, have the HTTPS URL and authentication
+                      method ready.
                     </li>
                     <li>
-                      Save the configuration. You can replace the credential or remove the API later.
+                      Save the configuration. You can replace the credential or
+                      remove the API later.
                     </li>
                   </ol>
                   <p className="hint">
-                    Use test data only. Saving a configuration does not connect an account or start a sync.
+                    Use test data only. Saving a configuration does not connect
+                    an account or start a sync.
                   </p>
                   {availability === "missing" && (
                     <p role="alert">
@@ -288,18 +292,15 @@ function Editor({ action, record, availability }: EditorProps) {
               ) : (
                 <>
                   <ol>
-                    <li>
-                      Choose a platform and a name for the account.
-                    </li>
-                    <li>
-                      Use the CSV template or add data later.
-                    </li>
+                    <li>Choose a platform and a name for the account.</li>
+                    <li>Use the CSV template or add data later.</li>
                     <li>
                       Review the preview and save your data in Integrations.
                     </li>
                   </ol>
                   <p className="hint">
-                    Use sample data without personal information or credentials. Uploading does not start automatic syncing.
+                    Use sample data without personal information or credentials.
+                    Uploading does not start automatic syncing.
                   </p>
                 </>
               )}
@@ -336,7 +337,8 @@ function Editor({ action, record, availability }: EditorProps) {
                     </p>
                     {deleting ? (
                       <p className="my-4">
-                        This will permanently delete the saved setup and its associated credential.
+                        This will permanently delete the saved setup and its
+                        associated credential.
                       </p>
                     ) : (
                       <Credential
@@ -366,9 +368,7 @@ function Editor({ action, record, availability }: EditorProps) {
                           <option key={p}>{p}</option>
                         ))}
                       </select>
-                      <label htmlFor="manual-name">
-                        Integration name
-                      </label>
+                      <label htmlFor="manual-name">Integration name</label>
                       <span id="name-hint">
                         For example, LinkedIn UK. Do not enter credentials.
                       </span>
@@ -390,7 +390,8 @@ function Editor({ action, record, availability }: EditorProps) {
                   )}
                   {deleting ? (
                     <p className="my-4">
-                      This will permanently delete this integration and its local data.
+                      This will permanently delete this integration and its
+                      local data.
                     </p>
                   ) : (
                     <>
@@ -398,7 +399,8 @@ function Editor({ action, record, availability }: EditorProps) {
                         CSV file {creating ? "(optional)" : ""}
                       </label>
                       <span id={heading + "-hint"}>
-                        Up to 500 rows and 64 KB. Use one daily count per metric.
+                        Up to 500 rows and 64 KB. Use one daily count per
+                        metric.
                       </span>
                       <input
                         type="file"
@@ -417,7 +419,9 @@ function Editor({ action, record, availability }: EditorProps) {
                       <details className="format">
                         <summary>Format and template</summary>
                         <p>
-                          Save the file in UTF-8. Separate columns with commas or semicolons. Use YYYY-MM-DD dates and non-negative whole numbers.
+                          Save the file in UTF-8. Separate columns with commas
+                          or semicolons. Use YYYY-MM-DD dates and non-negative
+                          whole numbers.
                         </p>
                         <p>Supported metrics</p>
                         <p>{fields.join(", ")}.</p>
@@ -481,7 +485,7 @@ function Sample() {
   return (
     <a
       className="secondary"
-      download="intera-plantilla.csv"
+      download="intera-template.csv"
       href={"data:text/csv;charset=utf-8," + encodeURIComponent(template)}
     >
       <Download size={16} />
@@ -504,6 +508,8 @@ export function Integrations({
   connections,
   manual,
   apis,
+  live,
+  managed,
   admin,
   saved,
 }: {
@@ -511,6 +517,8 @@ export function Integrations({
   manual: Integration[];
   apis: { availability: ApiAvailability; items: ApiIntegration[] } | null;
   admin: boolean;
+  live: boolean;
+  managed?: { api_id: string; linked: boolean; pending: boolean }[];
   saved?: string;
 }) {
   const messages: Record<string, string> = {
@@ -536,7 +544,10 @@ export function Integrations({
           <div>
             <h2>How to add an integration</h2>
             <p>
-              Import a CSV or save an API configuration. Both are separate from the demo overview.
+              Import a CSV or save an API configuration. Both are separate from
+              the demo overview.
+              {live &&
+                " Open Live data to authorize approved accounts. Demo credentials are never reused."}
             </p>
           </div>
           <Sample />
@@ -544,44 +555,66 @@ export function Integrations({
       )}
       {admin && apis && apis.items.length > 0 && (
         <section>
-          <h2>APIs configuradas</h2>
-          {apis.items.map((r) => (
-            <article key={r.id} className="panel manualItem apiItem">
-              <div className="flex flex-wrap gap-3 items-center justify-between">
-                <div className="sourceTitle">
-                  <ProviderMark name={apiProviders[r.provider]} />
-                  <div className="min-w-0">
-                    <h3>{r.name}</h3>
-                    <p>
-                      {r.provider === "custom"
-                        ? "Custom API"
-                        : apiProviders[r.provider]}{" "}
-                      · {r.target}
-                    </p>
-                    <p>
-                      {authNames[r.auth]}
-                      {r.header && " (" + r.header + ")"} ·{" "}
-                      {r.auth === "oauth"
-                        ? "Pending authorization"
-                        : "Unverified"}{" "}
-                      · Not synced
-                    </p>
+          <h2>Saved APIs</h2>
+          {apis.items.map((r) => {
+            const binding = managed?.find((item) => item.api_id === r.id);
+            return (
+              <article key={r.id} className="panel manualItem apiItem">
+                <div className="flex flex-wrap gap-3 items-center justify-between">
+                  <div className="sourceTitle">
+                    <ProviderMark name={apiProviders[r.provider]} />
+                    <div className="min-w-0">
+                      <h3>{r.name}</h3>
+                      <p>
+                        {r.provider === "custom"
+                          ? "Custom API"
+                          : apiProviders[r.provider]}{" "}
+                        · {r.target}
+                      </p>
+                      <p>
+                        {authNames[r.auth]}
+                        {r.header && " (" + r.header + ")"} ·{" "}
+                        {binding?.linked
+                          ? binding.pending
+                            ? t("queued")
+                            : "Live sync enabled"
+                          : r.auth === "oauth"
+                            ? "Pending authorization"
+                            : "Unverified"}{" "}
+                        {!binding?.linked && "· Not synced"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {live && r.provider !== "custom" && (
+                      <Link
+                        className="secondary"
+                        prefetch={false}
+                        href={"/integraciones#" + r.provider}
+                      >
+                        {binding?.linked
+                          ? "Manage sync"
+                          : binding
+                            ? "Set up live sync"
+                            : "Live dashboard"}
+                      </Link>
+                    )}
+                    {!binding?.linked &&
+                      r.auth !== "oauth" &&
+                      apis.availability === "ready" && (
+                        <Editor action="replace" record={r} />
+                      )}
+                    {!binding?.linked && <Editor action="delete" record={r} />}
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {r.auth !== "oauth" && apis.availability === "ready" && (
-                    <Editor action="replace" record={r} />
-                  )}
-                  <Editor action="delete" record={r} />
-                </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </section>
       )}
       {admin && manual.length > 0 && (
         <section>
-          <h2>{es.manual}</h2>
+          <h2>{t("manual")}</h2>
           {manual.map((r) => (
             <article key={r.id} className="panel manualItem">
               <div className="flex flex-wrap gap-3 items-center justify-between">

@@ -62,7 +62,7 @@ export async function documentPDF(r: Report) {
       color: rgb(0.1, 0.13, 0.32),
     });
   }
-  line("INTERA  /  Integraciones", 20);
+  line("INTERA  /  Live dashboard", 20);
   y -= 32;
   line(r.dates + "   · Compared with " + r.before, 12);
   y -= 42;

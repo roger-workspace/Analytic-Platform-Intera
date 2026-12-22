@@ -1,5 +1,5 @@
 "use client";
-import { es } from "../messages";
+import { t } from "../messages";
 import { useRef, useState } from "react";
 import {
   CalendarDays,
@@ -25,10 +25,10 @@ export function Dates({ period, view }: { period: Period; view: string }) {
       <dialog ref={dialog} aria-labelledby="dateTitle">
         <form method="get">
           <div className="flex items-center justify-between">
-            <h2 id="dateTitle">{es.selectPeriod}</h2>
+            <h2 id="dateTitle">{t("selectPeriod")}</h2>
             <button
               type="button"
-              aria-label={es.close}
+              aria-label={t("close")}
               onClick={() => dialog.current?.close()}
             >
               <X size={20} />
@@ -43,11 +43,11 @@ export function Dates({ period, view }: { period: Period; view: string }) {
                 onClick={() => set(k)}
                 aria-pressed={kind === k}
               >
-                {k === "week" ? es.week : es.month}
+                {k === "week" ? t("week") : t("month")}
               </button>
             ))}
           </div>
-          <label htmlFor="period">{es.period}</label>
+          <label htmlFor="period">{t("period")}</label>
           <select
             name="period"
             id="period"
@@ -60,7 +60,7 @@ export function Dates({ period, view }: { period: Period; view: string }) {
               </option>
             ))}
           </select>
-          <button className="primary w-full mt-5">{es.apply}</button>
+          <button className="primary w-full mt-5">{t("apply")}</button>
         </form>
       </dialog>
     </>
@@ -72,13 +72,13 @@ export function Export({ links }: { links: string[] }) {
     <>
       <button className="primary" onClick={() => ref.current?.showModal()}>
         <Download size={17} />
-        {es.export}
+        {t("export")}
         <ChevronDown size={15} />
       </button>
       <dialog ref={ref} aria-labelledby="exportTitle">
         <div className="flex items-center justify-between mb-5">
-          <h2 id="exportTitle">{es.exportTitle}</h2>
-          <button aria-label={es.close} onClick={() => ref.current?.close()}>
+          <h2 id="exportTitle">{t("exportTitle")}</h2>
+          <button aria-label={t("close")} onClick={() => ref.current?.close()}>
             <X size={20} />
           </button>
         </div>
@@ -86,11 +86,11 @@ export function Export({ links }: { links: string[] }) {
           <>
             <a className="secondary w-full mb-3" href={links[0]} download>
               <FileText size={17} />
-              {es.downloadPdf}
+              {t("downloadPdf")}
             </a>
             <a className="secondary w-full" href={links[1]} download>
               <FileSpreadsheet size={17} />
-              {es.downloadExcel}
+              {t("downloadExcel")}
             </a>
             <p className="mt-4">
               Links expire in 15 minutes. Refresh the page to renew them.
@@ -98,7 +98,8 @@ export function Export({ links }: { links: string[] }) {
           </>
         ) : (
           <p>
-            No approved report is available. Ask a director to generate one in Reports.
+            No approved report is available. Ask a director to generate one in
+            Reports.
           </p>
         )}
       </dialog>

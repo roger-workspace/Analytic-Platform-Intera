@@ -1,17 +1,16 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import ExcelJS from "exceljs";
-import { demoLabel, format, type Summary } from "./metrics";
+import { demoLabel, format, type Summary, displaySummary } from "./metrics";
 const clean = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 const warnings = (s: Summary) =>
-  s.warnings.length
-    ? ["Partial report", ...s.warnings]
-    : ["Full coverage"];
+  s.warnings.length ? ["Partial report", ...s.warnings] : ["Full coverage"];
 const sections = (s: Summary) => [
   { title: "Landing pages · GA4 · sessions", rows: s.pages },
   { title: "Campaigns · Brevo · deliveries", rows: s.campaigns },
   { title: "Channels · GA4 · sessions", rows: s.channels },
 ];
-export async function pdf(s: Summary) {
+export async function pdf(snapshot: Summary) {
+  const s = displaySummary(snapshot);
   const doc = await PDFDocument.create();
   const page = doc.addPage([595, 842]);
   const normal = await doc.embedFont(StandardFonts.Helvetica),
@@ -112,7 +111,8 @@ export async function pdf(s: Summary) {
   );
   return doc.save();
 }
-export async function xlsx(s: Summary) {
+export async function xlsx(snapshot: Summary) {
+  const s = displaySummary(snapshot);
   const book = new ExcelJS.Workbook();
   function sheet(name: string, widths: number[]) {
     const tab = book.addWorksheet(name, {

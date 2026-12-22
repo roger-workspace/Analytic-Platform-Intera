@@ -44,9 +44,9 @@ export const choices = (["month", "week"] as const).flatMap((kind) =>
     .map((day) => period(kind, day)),
 );
 export const defaultPeriod = choices.find((p) => p.key === "month-2026-11-01")!;
-export function label(day: string, year = true) {
+export function label(day: string, year = true, locale = "en-GB") {
   return date(day)
-    .toLocaleDateString("es-ES", {
+    .toLocaleDateString(locale, {
       day: "numeric",
       month: "short",
       year: year ? "numeric" : undefined,
@@ -54,7 +54,11 @@ export function label(day: string, year = true) {
     })
     .replaceAll(" de ", " ");
 }
-export const interval = (days: string[]) =>
-  label(days[0], days[0].slice(0, 4) !== days.at(-1)!.slice(0, 4)) +
-  " al " +
-  label(days.at(-1)!);
+export const interval = (days: string[], legacy = false) =>
+  label(
+    days[0],
+    days[0].slice(0, 4) !== days.at(-1)!.slice(0, 4),
+    legacy ? "es-ES" : "en-GB",
+  ) +
+  (legacy ? " al " : " to ") +
+  label(days.at(-1)!, true, legacy ? "es-ES" : "en-GB");

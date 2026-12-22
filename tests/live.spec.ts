@@ -12,26 +12,34 @@ for (const role of ["reader", "admin"]) {
       return route.abort();
     });
     await page.goto("/integraciones");
-    await expect(page.locator("h1")).toHaveText("Iniciar sesión");
+    await expect(page.locator("h1")).toHaveText("Sign in");
     const [email, password] = readFileSync(".local/access.txt", "utf8")
       .split("\n")
       .find((x) => x.startsWith(role + "@"))!
       .split(" ");
     await page.locator("#email").fill(email);
     await page.locator("#password").fill(password);
-    await page.getByRole("button", { name: "Iniciar sesión" }).click();
-    await expect(page.locator("h1")).toHaveText("Resumen");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.locator("h1")).toHaveText("Overview");
     await page.goto("/integraciones");
+    expect(
+      (
+        await page.request.post("/api/live", {
+          headers: { Origin: "http://127.0.0.1:3000" },
+        })
+      ).status(),
+    ).toBe(403);
+    expect((await page.request.get("/api/live/callback")).status()).toBe(403);
     const exported = await page.request.post(
       "/integraciones/exportar?format=pdf",
       { headers: { Origin: "http://127.0.0.1:3000" } },
     );
     if (role === "reader") {
-      await expect(page.locator("h1")).toHaveText("Resumen");
+      await expect(page.locator("h1")).toHaveText("Overview");
       expect(exported.status()).toBe(403);
     } else {
-      await expect(page.getByText("Sin datos reales todavía")).toBeVisible();
-      await expect(page.getByText("Sin conexión autorizada")).toHaveCount(3);
+      await expect(page.getByText("No live data yet")).toBeVisible();
+      await expect(page.getByText("No authorized connection")).toHaveCount(3);
       await expect(page.locator(".liveBars")).toHaveCount(0);
       expect(exported.status()).toBe(404);
       for (const width of [1440, 390]) {
@@ -50,8 +58,8 @@ for (const role of ["reader", "admin"]) {
           [],
         );
       }
-      await page.getByRole("link", { name: "Volver a la demo" }).click();
-      await expect(page.getByText("Fuentes de demostración")).toBeVisible();
+      await page.getByRole("link", { name: "Back to demo" }).click();
+      await expect(page.getByText("Demo sources")).toBeVisible();
     }
     expect(external).toEqual([]);
   });

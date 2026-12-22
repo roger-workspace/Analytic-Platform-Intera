@@ -777,3 +777,53 @@ dialog button[aria-label] {
     overflow-wrap: anywhere;
   }
 }
+
+.modeChoice {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--soft);
+  font-size: 12px;
+  font-weight: 550;
+}
+.modeChoice a,
+.account .modeChoice .demo {
+  padding: 6px 9px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.modeChoice a {
+  color: var(--blue);
+}
+.modeChoice a:hover {
+  text-decoration: underline;
+}
+.account .modeChoice .demo {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px #15193e12;
+}
+@media (width <= 580px) {
+  .modeChoice {
+    font-size: 11px;
+    gap: 0;
+  }
+  .modeChoice a,
+  .account .modeChoice .demo {
+    padding: 6px 4px;
+  }
+}
+@media (width <= 380px) {
+  .top:has(.modeChoice) .brand {
+    width: 62px;
+  }
+  .top:has(.modeChoice) {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+  .top:has(.modeChoice) .profile {
+    display: none;
+  }
+}

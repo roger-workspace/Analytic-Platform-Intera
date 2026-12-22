@@ -8,7 +8,7 @@ export const providers = [
   "Webflow",
   "Other source",
 ];
-export const fields = [
+const legacy = [
   "sesiones",
   "clics",
   "impresiones",
@@ -22,6 +22,23 @@ export const fields = [
   "bajas",
   "eventos",
 ];
+export const fields = [
+  "sessions",
+  "clicks",
+  "impressions",
+  "deliveries",
+  "visits",
+  "views",
+  "conversions",
+  "forms",
+  "subscribers",
+  "bounces",
+  "unsubscribes",
+  "events",
+];
+export function metricName(metric: string) {
+  return fields[legacy.indexOf(metric)] ?? metric;
+}
 export type Reading = { date: string; metric: string; value: number };
 export type Integration = {
   id: string;
@@ -30,14 +47,18 @@ export type Integration = {
   readings: Reading[];
 };
 export const template =
-  "fecha,metrica,valor\n2026-11-01,impresiones,3500\n2026-11-01,clics,64\n2026-11-02,clics,81\n";
+  "date,metric,value\n2026-11-01,impressions,3500\n2026-11-01,clicks,64\n2026-11-02,clicks,81\n";
 export const maxBytes = 64000;
 export function parseCSV(text: string): Reading[] {
   const [header, ...lines] = text.trim().split(/\r?\n/);
   const delimiter = header.includes(";") ? ";" : ",";
   const columns = (row: string) =>
     row.split(delimiter).map((s) => s.trim().toLowerCase());
-  if (columns(header).join(",") !== "fecha,metrica,valor")
+  if (
+    !["date,metric,value", "fecha,metrica,valor"].includes(
+      columns(header).join(","),
+    )
+  )
     throw Error(
       "Use the columns date, metric and value in that order, as in the template.",
     );
@@ -55,11 +76,13 @@ export function parseCSV(text: string): Reading[] {
       new Date(date).toISOString().slice(0, 10) !== date
     )
       throw Error(row + "Use a valid date in YYYY-MM-DD format.");
-    if (!fields.includes(metric))
+    if (!fields.includes(metricName(metric)))
       throw Error(row + "Choose a supported metric.");
     if (!/^\d{1,12}$/.test(amount))
-      throw Error(row + "Enter a whole number of zero or more without separators.");
-    const key = date + metric;
+      throw Error(
+        row + "Enter a whole number of zero or more without separators.",
+      );
+    const key = date + metricName(metric);
     if (keys.has(key))
       throw Error(row + "This date and metric already have a value.");
     keys.add(key);

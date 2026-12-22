@@ -1,4 +1,13 @@
-export const es = {
+import { createInstance } from "i18next";
+
+const en = {
+  live: "Live data",
+  liveTitle: "Live dashboard",
+  sync: "Sync now",
+  queued: "Sync queued",
+  authorize: "Authorize with Google",
+  disconnect: "Disconnect",
+  syncTime: "Daily at 09:00 Madrid time",
   appearance: "Appearance",
   light: "Light mode",
   dark: "Dark mode",
@@ -60,4 +69,15 @@ export const es = {
   previousPeriod: "Previous period",
   skip: "Skip to content",
 } as const;
-export type Messages = Record<keyof typeof es, string>;
+// Single-language instance with bundled resources, available during SSR and hydration.
+const i18n = createInstance();
+void i18n.init({
+  lng: "en",
+  fallbackLng: "en",
+  supportedLngs: ["en"],
+  resources: { en: { translation: en } },
+  initAsync: false,
+});
+export function t(key: keyof typeof en) {
+  return i18n.t(key);
+}

@@ -7,10 +7,7 @@ export async function POST(req: Request) {
   return (
     (await authorized(async (c, user) => {
       if (user.role !== "admin")
-        return invalid(
-          "Only administrators can manage integrations.",
-          403,
-        );
+        return invalid("Only administrators can manage integrations.", 403);
       if (Number(req.headers.get("content-length")) > maxBytes + 4096)
         return invalid("The file exceeds the 64 KB limit.", 413);
       const data = await req.formData();

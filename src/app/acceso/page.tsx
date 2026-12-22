@@ -2,7 +2,7 @@ import { LegalFooter } from "@/components/LegalFooter";
 import { LoginGlow } from "@/components/LoginGlow";
 import "./login.css";
 import { Theme } from "@/components/Theme";
-import { es } from "../../messages";
+import { t } from "../../messages";
 import { signIn, recover, reset } from "../actions";
 import { hosted } from "@/server/config";
 import { Brand, Demo } from "@/components/Brand";
@@ -10,22 +10,22 @@ import { Password } from "@/components/Password";
 export const metadata = { title: "Sign in | INTERA" };
 const modes = {
   login: {
-    title: es.login,
-    subtitle: es.welcome,
+    title: t("login"),
+    subtitle: t("welcome"),
     action: signIn,
-    button: es.login,
+    button: t("login"),
   },
   recover: {
-    title: es.recover,
-    subtitle: es.resetHint,
+    title: t("recover"),
+    subtitle: t("resetHint"),
     action: recover,
-    button: es.submitCode,
+    button: t("submitCode"),
   },
   reset: {
-    title: es.newPassword,
-    subtitle: es.codeHint,
+    title: t("newPassword"),
+    subtitle: t("codeHint"),
     action: reset,
-    button: es.savePassword,
+    button: t("savePassword"),
   },
 };
 export default async function Login({
@@ -67,9 +67,9 @@ export default async function Login({
                   : "Check your code or request a new one."}
             </p>
           )}
-          {changed && <p role="status">{es.updated}</p>}
+          {changed && <p role="status">{t("updated")}</p>}
           <form action={action}>
-            <label htmlFor="email">{es.email}</label>
+            <label htmlFor="email">{t("email")}</label>
             <div className="field">
               <input
                 id="email"
@@ -77,12 +77,12 @@ export default async function Login({
                 name="email"
                 required
                 type="email"
-                placeholder="tu.nombre@intera-group.com"
+                placeholder="your.name@intera-group.com"
               />
             </div>
             {step === "reset" && (
               <>
-                <label htmlFor="code">{es.resetCode}</label>
+                <label htmlFor="code">{t("resetCode")}</label>
                 <div className="field">
                   <input
                     id="code"
@@ -102,10 +102,10 @@ export default async function Login({
           </form>
           <div className="loginHelp">
             {step === "login" && recovery && (
-              <a href="/acceso?mode=recover">{es.forgot}</a>
+              <a href="/acceso?mode=recover">{t("forgot")}</a>
             )}
-            {step !== "login" && <a href="/acceso">{es.back}</a>}
-            {step === "login" && <p>{es.inviteOnly}</p>}
+            {step !== "login" && <a href="/acceso">{t("back")}</a>}
+            {step === "login" && <p>{t("inviteOnly")}</p>}
           </div>
         </div>
       </main>

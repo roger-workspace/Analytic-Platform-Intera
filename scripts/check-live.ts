@@ -1,105 +1,227 @@
-// The optional schema, test grants and fixture rows only exist inside this rollback.
+// Integration check with a disposable PostgreSQL cluster. No external API or credentials.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { randomUUID } from "node:crypto";
-import pg from "pg";
-import { settings, host } from "./local";
-import { synchronize } from "../src/server/connectors/live/worker";
+import { randomBytes, randomUUID } from "node:crypto";
+import { readFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import EmbeddedPostgres from "embedded-postgres";
 import {
-  SyncError,
-  type Account,
-  type Window,
-} from "../src/server/connectors/live/model";
-import { readReport, selection } from "../src/server/connectors/live/report";
-import { range } from "../src/server/periods";
-const db = new pg.Client({
-  connectionString: "postgres://postgres:" + settings().db + "@" + host,
+  activate,
+  controls,
+  consume,
+  manage,
+} from "../src/server/connectors/live/manage";
+import { reveal } from "../src/server/connectors/live/vault";
+import { SyncError } from "../src/server/connectors/live/model";
+import {
+  synchronize,
+  type ScheduledSource,
+} from "../src/server/connectors/live/worker";
+import { readReport } from "../src/server/connectors/live/report";
+import { googleConnector } from "../src/server/connectors/live/google";
+import { brevoConnector } from "../src/server/connectors/live/brevo";
+import { period, range } from "../src/server/periods";
+
+process.env.LIVE_CREDENTIAL_KEY = randomBytes(32).toString("hex");
+const port = 55439;
+const postgres = new EmbeddedPostgres({
+  databaseDir: mkdtempSync(join(tmpdir(), "intera-check-")),
+  user: "postgres",
+  password: randomBytes(32).toString("hex"),
+  port,
+  authMethod: "scram-sha-256",
+  persistent: false,
+  initdbFlags: ["--encoding=UTF8", "--locale=C"],
+  postgresFlags: ["-h", "127.0.0.1", "-k", ""],
+  onLog: () => {},
+  onError: () => {},
 });
-await db.connect();
+await postgres.initialise();
+await postgres.start();
+const db = postgres.getPgClient("postgres", "127.0.0.1");
+const admin = randomUUID(),
+  sid = randomUUID();
+const user = async () => {
+  await db.query("set role hub");
+  await db.query("select set_config('hub.user_id',$1,false)", [admin]);
+};
+const worker = async () => {
+  await db.query("set role intera_sync");
+};
+const at = new Date("2026-03-19T10:00:00Z");
+const fixture = (s: ScheduledSource) => {
+  assert(s.api_id && s.sealed);
+  const grant = reveal({ ...s, api_id: s.api_id }, s.sealed);
+  assert.equal(grant, "fixture-" + s.provider);
+  if (s.provider === "brevo")
+    return brevoConnector(
+      s.account,
+      grant,
+      async (url) => {
+        if (url.endsWith("/account")) return { user_id: 42 };
+        const day = new URL(url).searchParams.get("startDate")!.slice(0, 10);
+        return {
+          count: 1,
+          campaigns: [
+            {
+              id: Number(day.replaceAll("-", "")),
+              status: "sent",
+              statistics: { globalStats: { sent: 100, delivered: 95 } },
+            },
+          ],
+        };
+      },
+      async () => {},
+    );
+  return googleConnector(
+    s.provider,
+    s.account,
+    { clientId: "test", clientSecret: "test", refreshToken: grant },
+    async (url, init) => {
+      if (url.includes("oauth2."))
+        return { access_token: "test", expires_in: 3600 };
+      if (!init?.body)
+        return { siteUrl: s.account, permissionLevel: "siteFullUser" };
+      const query = JSON.parse(String(init.body));
+      const { startDate, endDate } = query.dateRanges?.[0] ?? query;
+      const days = range(startDate, endDate),
+        offset = Number(query.offset ?? query.startRow);
+      return {
+        metadata: { timeZone: "Europe/Madrid" },
+        rowCount: days.length,
+        rows: days
+          .slice(offset, offset + 50)
+          .map((day) =>
+            s.provider === "ga4"
+              ? {
+                  dimensionValues: [{ value: day.replaceAll("-", "") }],
+                  metricValues: [{ value: "20" }],
+                }
+              : { keys: [day], clicks: 2, impressions: 100 },
+          ),
+      };
+    },
+  );
+};
 try {
-  await db.query("begin");
+  await db.connect();
   await db.query(
-    readFileSync("supabase/migrations/optional/001_live.sql", "utf8"),
+    "create role hub;create schema auth;create table auth.users(id uuid primary key);create table auth.sessions(id uuid,user_id uuid,not_after timestamptz)",
   );
-  const actor = randomUUID();
-  await db.query("insert into intera_live.readers values($1)", [actor]);
+  for (const migration of [
+    "001_hub",
+    "002_manual_integrations",
+    "003_api_integrations",
+    "optional/001_live",
+    "optional/002_managed",
+  ])
+    await db.query(
+      readFileSync("supabase/migrations/" + migration + ".sql", "utf8"),
+    );
+  await db.query("insert into auth.users values($1)", [admin]);
+  await db.query("insert into organizations values('demo','Test')");
+  await db.query("insert into memberships values('demo',$1,'admin')", [admin]);
   await db.query(
-    "insert into intera_live.sources values ('ga4','1',true),('search','sc-domain:example.invalid',true),('brevo','2',false)",
+    "insert into intera_live.sources(provider,account) values('ga4','123'),('search','sc-domain:example.invalid'),('brevo','42')",
   );
-  await db.query("set local role intera_sync");
-  let calls = 0;
-  let fail = true;
-  const factory = ({ provider }: Account) => ({
-    async verify() {
-      calls++;
-      if (provider === "search" && fail) throw new SyncError("auth");
-    },
-    async extract({ start, end }: Window) {
-      if (provider === "ga4")
-        return range(start, end).map((day) => ({
-          day,
-          metric: "sessions" as const,
-          value: 10,
-        }));
-      return range(start, end).flatMap((day) => [
-        { day, metric: "clicks" as const, value: 1 },
-        { day, metric: "impressions" as const, value: 50 },
-      ]);
-    },
+  await db.query(`insert into integration_setup.apis(org,id,provider,name,target,auth,header,credential)
+ select 'demo',gen_random_uuid(),provider,provider,account,
+ case when provider='brevo' then 'key' else 'oauth' end,
+ case when provider='brevo' then 'api-key' end,case when provider='brevo' then 'unused'::bytea end from intera_live.sources`);
+  await user();
+  assert.equal((await controls(db)).length, 0);
+  await db.query("reset role");
+  await db.query("insert into intera_live.readers values($1)", [admin]);
+  await user();
+  const sources = await controls(db);
+  assert.equal(sources.length, 3);
+  await assert.rejects(db.query("select sealed from intera_live.sources"), {
+    code: "42501",
   });
-  const now = new Date("2026-03-20T12:00:00Z");
-  assert.deepEqual(await synchronize(db, factory, now), {
+  const google = sources.find((s) => s.provider === "ga4")!;
+  await db.query(
+    "insert into intera_live.consents(state,user_id,sid,api_id,revision,verifier)values('state',$1,$2,$3,$4,'fake')",
+    [admin, sid, google.api_id, google.revision],
+  );
+  assert.equal(await consume(db, "state", randomUUID()), undefined);
+  assert.equal((await consume(db, "state", sid)).provider, "ga4");
+  assert.equal(await consume(db, "state", sid), undefined);
+  for (const source of sources)
+    assert(await activate(db, source, "fixture-" + source.provider));
+  await worker();
+  assert.deepEqual(await synchronize(db, fixture, at), {
+    brevo: "ok",
     ga4: "ok",
-    search: "error",
-  });
-  fail = false;
-  assert.deepEqual(await synchronize(db, factory, now), {
-    ga4: "done",
     search: "ok",
-  });
-  assert.deepEqual(await synchronize(db, factory, now), {
-    ga4: "done",
-    search: "done",
-  });
-  assert.equal(calls, 3);
-  const tomorrow = new Date("2026-03-21T12:00:00Z");
-  fail = true;
-  assert.deepEqual(await synchronize(db, factory, tomorrow), {
-    ga4: "ok",
-    search: "error",
   });
   assert.equal(
     (await db.query("select count(*)::int as n from intera_live.points"))
       .rows[0].n,
-    271,
+    450,
   );
-  assert.equal(
-    (await db.query("select count(*)::int as n from intera_live.runs")).rows[0]
-      .n,
-    4,
+  await user();
+  const rangeToCheck = period("week", "2026-03-09");
+  const report = await readReport(db, rangeToCheck);
+  assert.deepEqual(
+    report.sources.map((s) => s.readings.map((m) => m.current.value)),
+    [[700, 665], [140], [14, 700, 2]],
   );
-  await db.query("set local role hub");
-  const p = selection("2026-03-12", "week", now);
-  assert.deepEqual((await readReport(db, p)).sources, []);
-  await db.query("select set_config('hub.user_id',$1,true)", [actor]);
-  const data = await readReport(db, p);
-  assert.equal(data.sources.length, 2);
-  assert.equal(data.sources[0].readings[0].current.value, 70);
-  assert.equal(data.sources[1].readings[2].current.value, 2);
-  assert.equal(data.sources[1].error, "auth");
-  assert.equal(data.sources[1].success, "2026-03-20");
-  assert.equal(
-    (
-      await db.query(
-        "select has_table_privilege('intera_live.points','INSERT') as write",
-      )
-    ).rows[0].write,
-    false,
+  await worker();
+  const done = { ga4: "done", search: "done", brevo: "done" };
+  assert.deepEqual(await synchronize(db, fixture, at), done);
+  await user();
+  const linked = (await controls(db)).find((s) => s.provider === "ga4")!;
+  assert(!linked.pending);
+  assert(await manage(db, linked, "sync"));
+  assert(!(await manage(db, linked, "sync")));
+  await worker();
+  assert.deepEqual(
+    await synchronize(db, fixture, new Date("2026-03-20T05:30:00Z")),
+    { ga4: "ok" },
   );
+  const next = new Date("2026-03-20T10:00:00Z");
+  assert.deepEqual(
+    await synchronize(
+      db,
+      (s) => {
+        const connector = fixture(s);
+        if (s.provider === "search")
+          connector.verify = async () => {
+            throw new SyncError("auth");
+          };
+        return connector;
+      },
+      next,
+    ),
+    { ga4: "ok", brevo: "ok", search: "error" },
+  );
+  await user();
+  const failed = (await readReport(db, rangeToCheck)).sources.find(
+    (s) => s.provider === "search",
+  )!;
+  assert.equal(failed.error, "auth");
+  assert.equal(failed.readings[0].current.value, 14);
+  await worker();
+  assert.deepEqual(await synchronize(db, fixture, next), {
+    ...done,
+    search: "ok",
+  });
+  assert.deepEqual(await synchronize(db, fixture, next), done);
+  await user();
+  assert(await manage(db, linked, "disconnect"));
+  assert.equal((await readReport(db, rangeToCheck)).sources.length, 2);
+  await assert.rejects(
+    db.query("delete from integration_setup.apis where provider='brevo'"),
+    { code: "23503" },
+  );
+  const brevo = (await controls(db)).find((s) => s.provider === "brevo")!;
+  assert(await manage(db, brevo, "disconnect"));
+  await db.query("delete from integration_setup.apis where provider='brevo'");
+  assert.equal((await readReport(db, rangeToCheck)).sources.length, 1);
   console.log(
-    "Comprobación correcta de aislamiento, reintentos, actualización incremental, histórico y permisos.",
+    "Live pipeline passed: 3 providers, 90 days, 450 points, daily totals, permissions, consent, manual sync and disconnect.",
   );
 } finally {
-  await db.query("rollback");
   await db.end();
+  await postgres.stop();
 }

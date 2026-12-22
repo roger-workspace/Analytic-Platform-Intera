@@ -90,8 +90,7 @@ export function parseApi(data: FormData, id: string): ApiIntegration | string {
   const provider = field("provider") as ApiProvider;
   const name = field("name").normalize("NFC").replace(/ +/g, " ");
   const target = field("target");
-  if (!Object.hasOwn(apiProviders, provider))
-    return "Select a platform.";
+  if (!Object.hasOwn(apiProviders, provider)) return "Select a platform.";
   if (!/^[\p{L}\p{N}][\p{L}\p{N} ._()&-]{1,69}$/u.test(name))
     return "Enter a name of 2 to 70 characters without links or special characters.";
   if (target.length > 512) return "Shorten the URL to 512 characters.";

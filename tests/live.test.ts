@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
+import { randomBytes } from "node:crypto";
+import { protect, reveal } from "../src/server/connectors/live/vault";
 import ExcelJS from "exceljs";
 import { PDFDocument } from "pdf-lib";
 import { googleConnector } from "../src/server/connectors/live/google";
@@ -162,7 +164,7 @@ describe("cuadros e informes sin sustitución por la demo", () => {
   it("sin cobertura no publica un cambio porcentual ni alerta", () => {
     expect(source.readings[2].current.value).toBeCloseTo(1.9);
     expect(source.readings[0].current.daily[2]).toBeNull();
-    expect(source.readings[0].delta).toBe("N/D");
+    expect(source.readings[0].delta).toBe("N/A");
     expect(source.readings[0].alert).toBe(false);
     expect(source.stale).toBe(true);
     expect(
@@ -240,4 +242,16 @@ it("el consentimiento OAuth es de un solo uso, vinculado a la sesión y sin secr
     code: "auth",
   });
   expect(store).toHaveBeenCalledTimes(1);
+});
+
+it("binds grants to their API, account and provider", () => {
+  const source = { api_id: "test", provider: "ga4", account: "123" } as const;
+  const key = randomBytes(32);
+  const saved = protect(source, "sample", key);
+  expect(reveal(source, saved, key)).toBe("sample");
+  expect(() => reveal({ ...source, account: "456" }, saved, key)).toThrow();
+  expect(() => reveal({ ...source, provider: "brevo" }, saved, key)).toThrow();
+  expect(() => reveal({ ...source, api_id: "other" }, saved, key)).toThrow();
+  saved[saved.length - 1] ^= 1;
+  expect(() => reveal(source, saved, key)).toThrow();
 });

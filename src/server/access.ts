@@ -1,4 +1,4 @@
-import { es } from "../messages";
+import { t } from "../messages";
 import { AuthClient } from "@supabase/auth-js";
 import { cookies } from "next/headers";
 import { Pool, type PoolClient } from "pg";
@@ -18,10 +18,10 @@ export function auth() {
   });
 }
 export const roles = {
-  reader: es.reader,
-  director: es.director,
+  reader: t("reader"),
+  director: t("director"),
   marketing: "Marketing",
-  admin: es.admin,
+  admin: t("admin"),
 };
 export type Actor = { id: string; role: keyof typeof roles; sid: string };
 const shared = globalThis as typeof globalThis & { interaPool?: Pool };

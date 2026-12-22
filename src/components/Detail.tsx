@@ -9,16 +9,16 @@ import {
 } from "lucide-react";
 import { format, type Summary } from "@/server/metrics";
 import { label } from "@/server/periods";
-import { es } from "@/messages";
+import { t } from "@/messages";
 
 const groups = {
   channels: {
     title: "Acquisition",
     icon: ChartNoAxesCombined,
-    unit: es.sessions,
+    unit: t("sessions"),
   },
-  pages: { title: es.pages, icon: File, unit: es.sessions },
-  campaigns: { title: es.campaigns, icon: Mail, unit: "Deliveries" },
+  pages: { title: t("pages"), icon: File, unit: t("sessions") },
+  campaigns: { title: t("campaigns"), icon: Mail, unit: "Deliveries" },
 };
 type Group = keyof typeof groups;
 export function Detail({
@@ -51,9 +51,7 @@ export function Detail({
         </div>
         <button
           className="miniButton"
-          aria-label={
-            table ? "Show detailed charts" : "Show detailed table"
-          }
+          aria-label={table ? "Show detailed charts" : "Show detailed table"}
           title={table ? "Show charts" : "Show table"}
           onClick={() => toggle(!table)}
         >
@@ -132,7 +130,7 @@ export function Detail({
               </article>
             );
           })}
-          {!rows.length && <p>{es.noData}</p>}
+          {!rows.length && <p>{t("noData")}</p>}
         </div>
       )}
     </section>
