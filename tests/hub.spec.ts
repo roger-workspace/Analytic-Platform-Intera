@@ -4,6 +4,12 @@ import AxeBuilder from "@axe-core/playwright";
 async function login(page: Page, role: string) {
   await page.goto("/");
   await expect(page.locator("h1")).toHaveText("Iniciar sesión");
+  await page.waitForFunction(
+    () => document.querySelector<HTMLImageElement>(".processor")?.naturalWidth,
+  );
+  await page.locator(".loginBox").evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map((a) => a.finished));
+  });
   await page.screenshot({ path: "test-results/" + role + "-login.png" });
   const line = readFileSync(".local/access.txt", "utf8")
     .split("\n")
@@ -13,6 +19,9 @@ async function login(page: Page, role: string) {
   await page.locator("#password").fill(password);
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await expect(page.locator("h1")).toHaveText("Resumen", { timeout: 15000 });
+  await page.locator(".tables").evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map((a) => a.finished));
+  });
   await page.screenshot({
     path: "test-results/" + role + ".png",
     fullPage: true,
@@ -157,22 +166,26 @@ test("tema, logotipo y permisos de lectura", async ({ page }) => {
   const bg = () =>
     page.locator("body").evaluate((el) => getComputedStyle(el).backgroundColor);
   const dark = await bg();
-  expect(dark).toBe("rgb(14, 20, 36)");
+  expect(dark).toBe("rgb(11, 16, 32)");
   await expect(
     page.getByRole("img", { name: "INTERA", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Apariencia" }).click();
   await page.getByRole("button", { name: "Modo claro" }).click();
   await page.reload();
-  expect(await bg()).toBe("rgb(246, 247, 251)");
+  expect(await bg()).toBe("rgb(245, 247, 251)");
   await login(page, "reader");
-  expect(await bg()).toBe("rgb(246, 247, 251)");
+  expect(await bg()).toBe("rgb(245, 247, 251)");
   await page.getByRole("button", { name: "Apariencia" }).click();
   await page.getByRole("button", { name: "Modo oscuro" }).click();
   await page.emulateMedia({ colorScheme: "light" });
   await page.reload();
   expect(await bg()).toBe(dark);
-  await page.screenshot({ path: "test-results/dark.png", fullPage: true });
+  await page.screenshot({
+    path: "test-results/dark.png",
+    fullPage: true,
+    animations: "disabled",
+  });
   const scan = await new AxeBuilder({ page }).analyze();
   expect(scan.violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
   await page.getByText("Integraciones", { exact: true }).click();
@@ -188,12 +201,13 @@ test("tema, logotipo y permisos de lectura", async ({ page }) => {
   }
   await page.getByRole("button", { name: "Apariencia" }).click();
   await page.getByRole("button", { name: "Usar tema del sistema" }).click();
-  expect(await bg()).toBe("rgb(246, 247, 251)");
+  expect(await bg()).toBe("rgb(245, 247, 251)");
 });
 test("alta manual, CSV y eliminación en móvil", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: "dark" });
   await login(page, "admin");
+  await page.getByRole("button", { name: "Menú" }).click();
   await page.getByRole("link", { name: "Integraciones" }).click();
   const name = "Prueba " + secret().slice(0, 6);
   const modal = page.locator("dialog[open]");
@@ -215,13 +229,11 @@ test("alta manual, CSV y eliminación en móvil", async ({ page }) => {
   expect(duplicate.status()).toBe(409);
   await item.getByRole("button", { name: /Importar CSV/ }).click();
   const upload = (value: string) =>
-    modal
-      .locator("input[type=file]")
-      .setInputFiles({
-        name: "datos.csv",
-        mimeType: "text/csv",
-        buffer: Buffer.from("fecha,metrica,valor\n2026-12-01,clics," + value),
-      });
+    modal.locator("input[type=file]").setInputFiles({
+      name: "datos.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("fecha,metrica,valor\n2026-12-01,clics," + value),
+    });
   await upload("-1");
   await expect(modal.getByRole("alert")).toContainText("Fila 2");
   await upload("123");
@@ -236,6 +248,7 @@ test("alta manual, CSV y eliminación en móvil", async ({ page }) => {
   await expect(item.getByText("123")).toBeVisible();
   await page.screenshot({
     path: "test-results/integrations.png",
+    animations: "disabled",
     fullPage: true,
   });
   expect(
@@ -247,4 +260,38 @@ test("alta manual, CSV y eliminación en móvil", async ({ page }) => {
   await modal.getByText("Confirmar eliminación").click();
   await expect(item).toHaveCount(0);
   await expect(page.getByText("Integración eliminada.")).toBeVisible();
+});
+test("navegación adaptable, movimiento reducido y logotipos", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 2390, height: 1250 });
+  await login(page, "admin");
+  await expect(page.getByRole("navigation").getByRole("link")).toHaveCount(5);
+  await expect(page.locator(".kpi").first()).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  await page.getByRole("link", { name: "Integraciones" }).click();
+  await expect(page.locator(".sourceCard img")).toHaveCount(3);
+  await page.waitForFunction(() =>
+    Array.from(
+      document.querySelectorAll<HTMLImageElement>(".sourceCard img"),
+    ).every((img) => img.naturalWidth > 0),
+  );
+  await page.screenshot({ path: "test-results/sources.png" });
+  await page.setViewportSize({ width: 360, height: 740 });
+  const menu = page.getByRole("button", { name: "Menú" });
+  await menu.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("link", { name: "Resumen" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await expect(menu).toBeHidden();
+  await page.getByRole("link", { name: "Resumen" }).click();
+  await page.getByLabel("Indicador de tendencia").selectOption("2");
+  await page.locator(".plot").hover();
+  await expect(page.locator(".tooltip")).toContainText("%");
+  await page.screenshot({ path: "test-results/trend.png" });
 });

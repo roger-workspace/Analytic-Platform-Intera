@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import {
@@ -8,9 +9,7 @@ import {
   FileUp,
   Trash2,
   ArrowRight,
-  ChartNoAxesCombined,
-  Search,
-  Mail,
+  Blocks,
   BookOpen,
   Table2,
 } from "lucide-react";
@@ -24,6 +23,35 @@ import {
   type Integration,
   type Reading,
 } from "@/manual";
+
+const marks: Record<string, string> = {
+  GA4: "analytics.svg",
+  "Google Analytics 4": "analytics.svg",
+  "Search Console": "search-console.png",
+  Brevo: "brevo.svg",
+  LinkedIn: "linkedin.svg",
+  Webflow: "webflow.png",
+  YouTube: "youtube.png",
+  "Google Ads": "ads.png",
+};
+function ProviderMark({ name }: { name: string }) {
+  const src = marks[name];
+  return (
+    <span className="providerMark">
+      {src ? (
+        <Image
+          alt=""
+          width={32}
+          height={32}
+          unoptimized
+          src={"/brands/" + src}
+        />
+      ) : (
+        <Blocks size={25} />
+      )}
+    </span>
+  );
+}
 
 function Preview({ rows }: { rows: Reading[] }) {
   return (
@@ -393,14 +421,17 @@ export function Integrations({
           {manual.map((r) => (
             <article key={r.id} className="panel manualItem">
               <div className="flex flex-wrap gap-3 items-center justify-between">
-                <div>
-                  <h3>{r.name}</h3>
-                  <p>
-                    {r.provider} ·{" "}
-                    {r.readings.length
-                      ? rowCount(r.readings.length)
-                      : "Pendiente de datos"}
-                  </p>
+                <div className="sourceTitle">
+                  <ProviderMark name={r.provider} />
+                  <div>
+                    <h3>{r.name}</h3>
+                    <p>
+                      {r.provider} ·{" "}
+                      {r.readings.length
+                        ? rowCount(r.readings.length)
+                        : "Pendiente de datos"}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Editor action="import" record={r} />
@@ -424,19 +455,13 @@ export function Integrations({
         <h2>Fuentes de demostración</h2>
         <div className="sourceList">
           {connections.map((r) => {
-            const Icon =
-              r.source === "GA4"
-                ? ChartNoAxesCombined
-                : r.source === "Brevo"
-                  ? Mail
-                  : Search;
             return (
               <article className="panel sourceCard" key={r.source}>
                 <div className="flex gap-3 items-center">
-                  <span className="icon">
-                    <Icon size={21} />
-                  </span>
-                  <h3>{r.source}</h3>
+                  <ProviderMark name={r.source} />
+                  <h3>
+                    {r.source === "GA4" ? "Google Analytics 4" : r.source}
+                  </h3>
                 </div>
                 <p className={r.enabled ? "connected" : ""}>
                   {r.enabled ? "Conectado" : "Sin conectar"} · Simulación local

@@ -79,3 +79,11 @@ Usa únicamente datos sintéticos agregados, sin contactos ni claves. Los regist
 ## Apariencia e identidad
 
 El botón **Apariencia** está en la pantalla de acceso y en la cabecera del panel. Permite elegir Modo claro, Modo oscuro o Usar tema del sistema. El navegador recuerda la elección local y la sincroniza entre pestañas. El logotipo usa los trazados SVG de la [cabecera oficial de INTERA Group](https://www.intera-group.com/), con color adaptado al fondo.
+
+## Rediseño visual
+
+La rama `codex/intera-visual` parte de la versión `5e831c0` de `codex/intera-hub`. Mantiene la misma base de datos. Para iniciar la nueva interfaz con los datos anteriores basta con arrancar los servicios locales y la web. No repitas la carga inicial si quieres conservar tus ajustes.
+
+La cabecera flotante agrupa los enlaces en **Menú** cuando falta espacio. En el gráfico de evolución, mueve el cursor sobre un día para comparar valores o usa **Ver tabla diaria** para recorrer la serie por teclado. Los huecos en la serie representan días sin datos. Las animaciones de entrada y la iluminación del acceso se desactivan con la preferencia del sistema para reducir el movimiento.
+
+Consulta el [origen de los recursos visuales](docs/visual-assets.md) para identificar las marcas de las integraciones y la imagen conceptual del acceso.

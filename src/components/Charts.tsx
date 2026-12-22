@@ -9,30 +9,44 @@ import {
   Table2,
   ChartSpline,
   Info,
+  ArrowUpRight,
+  ArrowDownRight,
 } from "lucide-react";
 import { format, type Summary } from "@/server/metrics";
 import { label } from "@/server/periods";
 type Metric = Summary["metrics"][number];
 const palette = [
   "var(--plot)",
-  "#06bce6",
+  "var(--prior)",
   "var(--violet)",
-  "#f3a04d",
+  "var(--amber)",
   "#4ebab2",
 ];
 const icons = [MousePointerClick, Search, Percent, MailCheck];
-function line(points: Metric["points"], max: number, count: number) {
-  let path = "";
+// Keep every observation, break at missing days and constrain curves to adjacent values.
+function series(points: Metric["points"], max: number, count: number) {
+  const step = 600 / (count - 1);
+  const y = (value: number) => 180 - (value / max) * 170;
+  let line = "",
+    area = "";
   points.forEach((value, i) => {
-    if (value !== null)
-      path +=
-        (i && points[i - 1] != null ? "L" : "M") +
-        (i * 600) / (count - 1) +
-        " " +
-        (180 - (value / max) * 170) +
-        " ";
+    if (value === null) return;
+    const x = step * i;
+    const previous = points[i - 1];
+    const segment =
+      previous == null
+        ? `M${x},${y(value)}`
+        : `C${x - step * 0.58},${y(previous)} ${x - step * 0.42},${y(value)} ${x},${y(value)}`;
+    line += segment;
+    area += segment;
+    if (points[i + 1] == null) {
+      let first = i;
+      while (first > 0 && points[first - 1] != null) first--;
+      area += `L${x},180 H${first * step} Z`;
+      if (first === i) line += "h.01";
+    }
   });
-  return path;
+  return { line, area };
 }
 export function Indicators({ metrics }: { metrics: Metric[] }) {
   return (
@@ -41,6 +55,8 @@ export function Indicators({ metrics }: { metrics: Metric[] }) {
         const Icon = icons[i];
         const color = palette[i];
         const max = Math.max(1, ...m.points.map((n) => n ?? 0));
+        const path = series(m.points, max, m.points.length);
+        const Delta = m.delta.startsWith("-") ? ArrowDownRight : ArrowUpRight;
         return (
           <article className="panel kpi" key={m.key}>
             <div className="flex items-center gap-2">
@@ -71,7 +87,7 @@ export function Indicators({ metrics }: { metrics: Metric[] }) {
                 </div>
               </details>
             </div>
-            <div className="flex items-end justify-between gap-2 mt-4">
+            <div className="metricBody">
               <div>
                 <strong>{format(m.current, m.rate)}</strong>
                 <span
@@ -83,6 +99,9 @@ export function Indicators({ metrics }: { metrics: Metric[] }) {
                         : ""
                   }
                 >
+                  {/^[+-]/.test(m.delta) && (
+                    <Delta size={14} aria-hidden="true" />
+                  )}
                   {m.delta}
                 </span>
               </div>
@@ -90,11 +109,18 @@ export function Indicators({ metrics }: { metrics: Metric[] }) {
                 aria-hidden="true"
                 viewBox="0 0 600 180"
                 preserveAspectRatio="none"
-                width="38%"
-                height="46"
+                className="spark"
               >
+                <defs>
+                  <linearGradient id={m.key + "-fill"} x2="0" y2="1">
+                    <stop stopColor={color} stopOpacity=".25" />
+                    <stop offset="1" stopColor={color} stopOpacity=".01" />
+                  </linearGradient>
+                </defs>
+                <path d={path.area} fill={"url(#" + m.key + "-fill)"} />
                 <path
-                  d={line(m.points, max, m.points.length)}
+                  strokeLinecap="round"
+                  d={path.line}
                   stroke={color}
                   strokeLinejoin="round"
                   strokeWidth="1.8"
@@ -118,7 +144,7 @@ export function Trend({ data }: { data: Summary }) {
   const count = Math.max(days.length, prior.length);
   const max = Math.max(1, ...[...m.points, ...m.prior].map((n) => n ?? 0));
   const scale = max > 100 ? Math.ceil(max / 400) * 400 : Math.ceil(max);
-  const current = line(m.points, scale, count);
+  const current = series(m.points, scale, count);
   return (
     <section className="panel trend">
       <div className="flex justify-between items-center flex-wrap gap-2">
@@ -220,31 +246,23 @@ export function Trend({ data }: { data: Summary }) {
             >
               <defs>
                 <linearGradient id="fade" x2="0" y2="1">
-                  <stop stopColor="var(--plot)" stopOpacity=".17" />
+                  <stop stopColor="var(--plot)" stopOpacity=".28" />
                   <stop offset="1" stopColor="var(--plot)" stopOpacity=".01" />
                 </linearGradient>
               </defs>
-              {m.points.every((v) => v !== null) && (
-                <path
-                  d={
-                    current +
-                    "L" +
-                    ((days.length - 1) * 600) / (count - 1) +
-                    " 180 L0 180 Z"
-                  }
-                  fill="url(#fade)"
-                />
-              )}
+              <path d={current.area} fill="url(#fade)" />
               <path
-                d={line(m.prior, scale, count)}
-                strokeDasharray="5 5"
+                d={series(m.prior, scale, count).line}
+                strokeDasharray="6 5"
+                strokeLinecap="round"
                 stroke="var(--prior)"
                 strokeWidth="2"
                 fill="none"
                 vectorEffect="non-scaling-stroke"
               />
               <path
-                d={current}
+                d={current.line}
+                strokeLinecap="round"
                 stroke="var(--plot)"
                 strokeWidth="2.6"
                 strokeLinejoin="round"
@@ -254,9 +272,31 @@ export function Trend({ data }: { data: Summary }) {
             </svg>
             {hover !== null && (
               <div
+                className="crosshair"
+                style={{ left: (hover / (count - 1)) * 100 + "%" }}
+              >
+                {[m.points[hover], m.prior[hover]].map((v, i) =>
+                  v != null ? (
+                    <i
+                      key={i}
+                      style={{
+                        bottom: (((v / scale) * 170) / 180) * 100 + "%",
+                        background: i ? "var(--prior)" : "var(--plot)",
+                      }}
+                    />
+                  ) : null,
+                )}
+              </div>
+            )}
+            {hover !== null && (
+              <div
                 className="tooltip"
                 style={{
-                  left: Math.min(70, (hover / (count - 1)) * 100) + "%",
+                  left: (hover / (count - 1)) * 100 + "%",
+                  transform:
+                    hover >= count / 2
+                      ? "translateX(calc(-100% - 12px))"
+                      : "translateX(12px)",
                 }}
               >
                 {days[hover] && (
@@ -297,7 +337,18 @@ export function Channels({ data }: { data: Summary }) {
         (total || 1)) *
       100;
     const end = start + ((r.current ?? 0) / (total || 1)) * 100;
-    return palette[i] + " " + start + "% " + end + "%";
+    return (
+      palette[i] +
+      " " +
+      start +
+      "% " +
+      (end - 0.45) +
+      "%, var(--surface) " +
+      (end - 0.45) +
+      "% " +
+      end +
+      "%"
+    );
   });
   return (
     <section className="panel traffic">

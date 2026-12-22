@@ -1,8 +1,9 @@
+import Image from "next/image";
 import { Theme } from "@/components/Theme";
 import { es } from "../../messages";
 import { Mail, ArrowRight, ShieldCheck, KeyRound } from "lucide-react";
 import { signIn, recover, reset } from "../actions";
-import { Brand, Demo, Waves } from "@/components/Brand";
+import { Brand, Demo } from "@/components/Brand";
 import { Password } from "@/components/Password";
 export const metadata = { title: "Acceso | INTERA" };
 const modes = {
@@ -36,7 +37,7 @@ export default async function Login({
   return (
     <main className="login">
       <section className="entry">
-        <div className="flex items-center justify-between">
+        <div className="entryTop">
           <Brand />
           <Theme />
         </div>
@@ -95,7 +96,14 @@ export default async function Login({
         </footer>
       </section>
       <section className="splash" aria-label="Marketing Intelligence Hub">
-        <Waves />
+        <Image
+          src="/intera-processor.webp"
+          alt=""
+          fill
+          preload
+          unoptimized
+          className="processor"
+        />
         <div className="intro">
           <span>
             <i /> INTERA GROUP

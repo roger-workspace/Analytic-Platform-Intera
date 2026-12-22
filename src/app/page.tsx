@@ -1,3 +1,4 @@
+import { Navigation } from "@/components/Navigation";
 import { Integrations, AddIntegration } from "@/components/Integrations";
 import type { Integration } from "@/manual";
 import { Theme } from "@/components/Theme";
@@ -126,7 +127,7 @@ export default async function Home({
         </a>
         <div className="shell top">
           <Brand />
-          <nav aria-label="Principal">
+          <Navigation>
             {items.map(([id, text, Icon]) => (
               <a
                 key={id}
@@ -137,16 +138,14 @@ export default async function Home({
                 {text}
               </a>
             ))}
-          </nav>
+          </Navigation>
           <div className="account">
-            <Demo />
             <Theme />
-            <span
-              className="avatar"
-              aria-label={roles[role]}
-              title={roles[role]}
-            >
-              {roles[role][0]}
+            <span className="profile">
+              <span className="avatar" aria-hidden="true" title={roles[role]}>
+                {roles[role][0]}
+              </span>
+              <span>{role === "admin" ? "Admin" : roles[role]}</span>
             </span>
             <form action={signOut}>
               <button aria-label={es.logout} title={es.logout}>
@@ -159,9 +158,12 @@ export default async function Home({
       <main className="shell dashboard">
         <div className="heading">
           <div>
-            <h1 id="content" tabIndex={-1}>
-              {title}
-            </h1>
+            <div className="titleRow">
+              <h1 id="content" tabIndex={-1}>
+                {title}
+              </h1>
+              <Demo />
+            </div>
             {dated && (
               <p>
                 <ArrowLeftRight size={14} />
