@@ -1,4 +1,5 @@
 import type { ClientBase } from "pg";
+import { installed } from "../../personal-keys";
 import { liveKey, protect, type Binding } from "./vault";
 import { type Provider } from "./model";
 
@@ -31,12 +32,13 @@ export function googleApp(origin: string) {
 }
 
 export async function controls(db: ClientBase) {
+  if (!(await installed(db))) return [];
   const { rows } = await db.query<Control>(`
  select a.id as api_id,a.provider,a.target as account,a.name,s.revision,
    s.enabled as linked,s.requested_at is not null as pending
  from integration_setup.apis a join intera_live.sources s
  on a.provider=s.provider and a.target=s.account
- where a.org='demo' and (not s.enabled or s.api_id=a.id)
+ where a.org='demo' and integration_setup.owns_api(a.id) and (not s.enabled or s.api_id=a.id)
  and a.auth=case when a.provider='brevo' then 'key' else 'oauth' end
  order by a.provider,a.name`);
   return rows;

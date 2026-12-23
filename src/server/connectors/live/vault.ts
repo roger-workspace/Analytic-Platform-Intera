@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { encryptSecret, decryptSecret } from "../../encrypted-secret";
 import { check, type Account } from "./model";
 
 export type Binding = Account & { api_id: string };
@@ -22,29 +22,12 @@ function context(source: Binding) {
 }
 export function protect(source: Binding, token: string, key = liveKey()) {
   check(key && token && token.length <= 8192, "config");
-  const nonce = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, nonce);
-  cipher.setAAD(context(source));
-  const encrypted = Buffer.concat([
-    cipher.update(token, "utf8"),
-    cipher.final(),
-  ]);
-  return Buffer.concat([nonce, cipher.getAuthTag(), encrypted]);
+  return encryptSecret(key, context(source), token);
 }
 export function reveal(source: Binding, bytes: Buffer, key = liveKey()) {
   check(key && bytes?.length > 28, "config");
   try {
-    const decipher = createDecipheriv(
-      "aes-256-gcm",
-      key,
-      bytes.subarray(0, 12),
-    );
-    decipher.setAuthTag(bytes.subarray(12, 28));
-    decipher.setAAD(context(source));
-    return Buffer.concat([
-      decipher.update(bytes.subarray(28)),
-      decipher.final(),
-    ]).toString("utf8");
+    return decryptSecret(key, context(source), bytes);
   } catch {
     check(false, "config");
   }

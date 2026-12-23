@@ -54,7 +54,7 @@ export function seal(key: Buffer, api: ApiIntegration, credential: string) {
 export async function apiInstalled(c: PoolClient) {
   return (
     await c.query(
-      "select to_regclass('integration_setup.apis') is not null as installed",
+      "select to_regclass('integration_setup.apis') is not null and to_regclass('integration_setup.personal_keys') is not null as installed",
     )
   ).rows[0].installed as boolean;
 }
@@ -65,7 +65,7 @@ export async function listApis(
   if (!(await apiInstalled(c))) return { availability: "missing", items: [] };
   const items = (
     await c.query<ApiIntegration>(
-      "select id,provider,name,target,auth,header from integration_setup.apis where org='demo' order by created_at desc",
+      "select id,provider,name,target,auth,header from integration_setup.apis where org='demo' and integration_setup.owns_api(id) order by created_at desc",
     )
   ).rows;
   return { availability: encryptionKey() ? "ready" : "oauth-only", items };

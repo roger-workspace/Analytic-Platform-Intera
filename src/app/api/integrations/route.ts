@@ -31,7 +31,7 @@ export async function POST(req: Request) {
         return invalid("Apply the API migration first.", 503);
       if (action === "delete") {
         const result = await c.query(
-          "delete from integration_setup.apis where org='demo' and id=$1",
+          "delete from integration_setup.apis where org='demo' and id=$1 and integration_setup.owns_api(id)",
           [id],
         );
         if (!result.rowCount)
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
             ? parseApi(data, id)
             : (
                 await c.query<ApiIntegration>(
-                  "select id,provider,name,target,auth,header from integration_setup.apis where org='demo' and id=$1 for update",
+                  "select id,provider,name,target,auth,header from integration_setup.apis where org='demo' and id=$1 and integration_setup.owns_api(id) for update",
                   [id],
                 )
               ).rows[0];
@@ -82,7 +82,7 @@ export async function POST(req: Request) {
             );
         } else {
           await c.query(
-            "update integration_setup.apis set credential=$1 where org='demo' and id=$2",
+            "update integration_setup.apis set credential=$1 where org='demo' and id=$2 and integration_setup.owns_api(id)",
             [credential, id],
           );
         }

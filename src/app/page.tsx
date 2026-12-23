@@ -9,6 +9,7 @@ import {
 import { Navigation } from "@/components/Navigation";
 import { Integrations, AddIntegration } from "@/components/Integrations";
 import type { Integration } from "@/manual";
+import { personalList } from "@/server/personal-keys";
 import { listApis } from "@/server/api-integrations";
 import { Theme } from "@/components/Theme";
 import { t } from "../messages";
@@ -147,6 +148,7 @@ export default async function Home({
           ).rows
         : [];
     return {
+      personal: params.view === "integrations" ? await personalList(c) : null,
       summary: displaySummary(summary),
       connections,
       role: user.role,
@@ -414,8 +416,9 @@ export default async function Home({
             )}
           </section>
         )}
-        {view === "integrations" && (
+        {view === "integrations" && result.personal && (
           <Integrations
+            personal={result.personal}
             admin={role === "admin"}
             connections={connections}
             manual={result.manual}

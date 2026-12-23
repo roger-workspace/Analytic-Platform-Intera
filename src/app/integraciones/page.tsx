@@ -1,3 +1,4 @@
+import { keyIssues, type KeyIssue } from "@/personal-keys";
 import { t } from "@/messages";
 import { SourceControls } from "./SourceControls";
 import Link from "next/link";
@@ -31,8 +32,13 @@ export default async function IntegrationsPage({
   if (!report) redirect("/");
   const { period: p, sources } = report;
   const management = report.management;
-  const notice =
-    query.sync === "queued" && management?.items.some((r) => r.pending)
+  const issue =
+    typeof query.sync === "string" && query.sync.startsWith("key-")
+      ? query.sync.slice(4)
+      : "";
+  const notice = Object.hasOwn(keyIssues, issue)
+    ? keyIssues[issue as KeyIssue]
+    : query.sync === "queued" && management?.items.some((r) => r.pending)
       ? "Sync queued. The worker checks every 15 minutes."
       : query.sync === "disconnected"
         ? "Live source disconnected."

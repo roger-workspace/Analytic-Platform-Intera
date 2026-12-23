@@ -134,12 +134,13 @@ for (let i = 0; i < 100; i++) {
 }
 console.log("PostgreSQL y Supabase Auth listos");
 await migrate(client);
-// Do not replace a lost key when encrypted test credentials already exist.
+// Do not replace a lost key when encrypted credentials already exist.
 if (
   !existsSync(".local/api.key") &&
   !(
     await client.query(
-      "select 1 from integration_setup.apis where credential is not null limit 1",
+      `select 1 from integration_setup.apis where credential is not null
+       union all select 1 from integration_setup.personal_keys limit 1`,
     )
   ).rowCount
 ) {

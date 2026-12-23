@@ -827,3 +827,21 @@ dialog button[aria-label] {
     display: none;
   }
 }
+
+.personalKeys .keyRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.personalKeys p {
+  font-size: 13px;
+  margin-top: 5px;
+}
+.personalKeys [role="alert"] {
+  color: var(--danger);
+}

@@ -76,13 +76,21 @@ La plantilla admite UTF-8, hasta 500 registros y 64 KB. La primera fila debe con
 
 Usa únicamente datos sintéticos agregados, sin contactos ni claves. Los registros permanecen en la tabla local `manual_integrations`, restringida a Administración mediante RLS. No se envían a proveedores ni se combinan con el resumen, los informes o las conexiones simuladas. El comando `npm run seed` conserva estas cargas. Para aplicar las migraciones pendientes con la base ya iniciada ejecuta `npm run migrate`.
 
+## Claves personales
+
+En **Integrations → My API keys**, usa una cuenta individual y un servicio autorizado. Las comprobaciones y consultas se envían al proveedor desde el servidor. Los tokens de acceso se sustituyen cuando caducan. Las claves personales no alimentan la demo ni el proceso compartido de **Live data**.
+
+Antes de desplegar, aplica [004_personal_keys.sql](supabase/migrations/004_personal_keys.sql) después de la 003 y registra su nombre en `public.applied_migrations(filename)` en la misma transacción. Conserva la `API_INTEGRATIONS_KEY` existente en Vercel. No ejecutes `npm run online` para aplicar esta actualización.
+
+Para probar el flujo con dos usuarios locales y un proveedor simulado, usa `npm run test:keys` después de `npm run build` con la demo local activa. Para ampliar el catálogo, añade un adaptador de solo lectura con destino fijo en `src/server/key-services.ts` y su prueba en `tests/personal-keys.test.ts`.
+
 ## Configuración de APIs de prueba
 
 Con Administración abre **Integrations → Add integration → API → Continue**. Elige Brevo, GA4, Search Console u **Other platform**. Para una API personalizada escribe un nombre y una URL HTTPS pública sin secretos ni parámetros. Puedes indicar una cabecera para la clave API, introducir un token Bearer o dejar pendiente la autorización OAuth. Usa exclusivamente credenciales ficticias y escríbelas solo en el campo de credencial.
 
 La lista permite sustituir una credencial o eliminar la configuración. Guardar no verifica la API, inicia OAuth ni activa la sincronización. Los registros de `integration_setup.apis` se mantienen separados de los CSV, las fuentes simuladas y el [proceso privado de datos reales](docs/integraciones.md). Una API nueva requiere un adaptador que valide el destino y traduzca las respuestas a métricas antes de poder sincronizar.
 
-Al iniciar la demo local, `npm run demo` aplica la migración 003 y crea una clave independiente de cifrado. El rol web puede escribir credenciales cifradas y consultar solo metadatos. El registro de auditoría contiene la acción y el identificador de la configuración.
+Al iniciar la demo local, `npm run demo` aplica las migraciones pendientes y crea una clave independiente de cifrado. En las configuraciones de prueba, el rol web puede escribir credenciales cifradas y consultar solo metadatos. El registro de auditoría contiene la acción y el identificador de la configuración.
 
 Para actualizar una demo ya publicada sin reiniciarla, aplica [003_api_integrations.sql](supabase/migrations/003_api_integrations.sql) una sola vez en Supabase y registra el nombre del archivo en `public.applied_migrations(filename)` en la misma transacción. Configura en Vercel `API_INTEGRATIONS_KEY` con 32 bytes aleatorios independientes codificados como 64 caracteres hexadecimales. Conserva la clave en el gestor de secretos y vuelve a desplegar. Sin la migración, CSV sigue funcionando. Sin la clave de cifrado solo se pueden preparar registros OAuth. Evita ejecutar `npm run online` para esta actualización, pues restablece los datos de prueba.
 

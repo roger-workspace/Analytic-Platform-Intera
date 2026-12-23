@@ -43,6 +43,7 @@ try {
   assert.equal(await count("public.reports"), 0);
   assert.equal(await count("public.metrics"), 0);
   assert.equal(await count("integration_setup.apis"), 0);
+  assert.equal(await count("integration_setup.personal_keys"), 0);
   await assert.rejects(
     client.query("select credential from integration_setup.apis limit 0"),
     { code: "42501" },

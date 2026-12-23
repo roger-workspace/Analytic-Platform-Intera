@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
-import Image from "next/image";
+import { ProviderMark } from "./ProviderMark";
+import { PersonalKeys } from "./PersonalKeys";
+import type { PersonalList } from "@/personal-keys";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import {
@@ -12,7 +14,6 @@ import {
   FileUp,
   Trash2,
   ArrowRight,
-  Blocks,
   BookOpen,
   Table2,
 } from "lucide-react";
@@ -34,35 +35,6 @@ import {
   type Integration,
   type Reading,
 } from "@/manual";
-
-const marks: Record<string, string> = {
-  GA4: "analytics.svg",
-  "Google Analytics 4": "analytics.svg",
-  "Search Console": "search-console.png",
-  Brevo: "brevo.svg",
-  LinkedIn: "linkedin.svg",
-  Webflow: "webflow.png",
-  YouTube: "youtube.png",
-  "Google Ads": "ads.png",
-};
-export function ProviderMark({ name }: { name: string }) {
-  const src = marks[name];
-  return (
-    <span className="providerMark" aria-hidden="true">
-      {src ? (
-        <Image
-          alt=""
-          width={32}
-          height={32}
-          unoptimized
-          src={"/brands/" + src}
-        />
-      ) : (
-        <Blocks size={25} />
-      )}
-    </span>
-  );
-}
 
 function Preview({ rows }: { rows: Reading[] }) {
   return (
@@ -280,12 +252,13 @@ function Editor({ action, record, availability }: EditorProps) {
                     </li>
                   </ol>
                   <p className="hint">
-                    Use test data only. Saving a configuration does not connect
-                    an account or start a sync.
+                    For personal credentials, use My API keys instead. Saving a
+                    test configuration does not connect an account or start a
+                    sync.
                   </p>
                   {availability === "missing" && (
                     <p role="alert">
-                      Apply migration 003 in this environment to save APIs.
+                      Apply the pending API migrations to save configurations.
                     </p>
                   )}
                 </>
@@ -505,6 +478,7 @@ function rowCount(count: number) {
   return count === 1 ? "1 row" : count + " rows";
 }
 export function Integrations({
+  personal,
   connections,
   manual,
   apis,
@@ -513,6 +487,7 @@ export function Integrations({
   admin,
   saved,
 }: {
+  personal: PersonalList;
   connections: Connection[];
   manual: Integration[];
   apis: { availability: ApiAvailability; items: ApiIntegration[] } | null;
@@ -531,6 +506,7 @@ export function Integrations({
   };
   return (
     <div className="integrations">
+      <PersonalKeys keys={personal} />
       {admin && saved && Object.hasOwn(messages, saved) && (
         <p role="status" className="hint">
           {messages[saved]}
@@ -542,10 +518,10 @@ export function Integrations({
             <BookOpen size={22} />
           </div>
           <div>
-            <h2>How to add an integration</h2>
+            <h2>Demo integrations</h2>
             <p>
-              Import a CSV or save an API configuration. Both are separate from
-              the demo overview.
+              Use Add integration to import a CSV or save an unverified test
+              configuration. Both are separate from the demo overview.
               {live &&
                 " Open Live data to authorize approved accounts. Demo credentials are never reused."}
             </p>

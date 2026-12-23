@@ -89,16 +89,14 @@ const fixture = (s: ScheduledSource) => {
       return {
         metadata: { timeZone: "Europe/Madrid" },
         rowCount: days.length,
-        rows: days
-          .slice(offset, offset + 50)
-          .map((day) =>
-            s.provider === "ga4"
-              ? {
-                  dimensionValues: [{ value: day.replaceAll("-", "") }],
-                  metricValues: [{ value: "20" }],
-                }
-              : { keys: [day], clicks: 2, impressions: 100 },
-          ),
+        rows: days.slice(offset, offset + 50).map((day) =>
+          s.provider === "ga4"
+            ? {
+                dimensionValues: [{ value: day.replaceAll("-", "") }],
+                metricValues: [{ value: "20" }],
+              }
+            : { keys: [day], clicks: 2, impressions: 100 },
+        ),
       };
     },
   );
@@ -112,6 +110,7 @@ try {
     "001_hub",
     "002_manual_integrations",
     "003_api_integrations",
+    "004_personal_keys",
     "optional/001_live",
     "optional/002_managed",
   ])
@@ -128,7 +127,49 @@ try {
  select 'demo',gen_random_uuid(),provider,provider,account,
  case when provider='brevo' then 'key' else 'oauth' end,
  case when provider='brevo' then 'api-key' end,case when provider='brevo' then 'unused'::bytea end from intera_live.sources`);
+  await db.query(
+    "insert into audit(org,user_id,event,object_id) select 'demo',$1,'api:create',id from integration_setup.apis",
+    [admin],
+  );
   await user();
+  const second = randomUUID();
+  const addPersonal = () =>
+    db.query(
+      "insert into integration_setup.personal_keys(id,service,sealed) values(gen_random_uuid(),'brevo',$1) returning id",
+      [randomBytes(48)],
+    );
+  const personalId = (await addPersonal()).rows[0].id;
+  await db.query("reset role");
+  await db.query("insert into auth.users values($1)", [second]);
+  await db.query("insert into memberships values('demo',$1,'admin')", [second]);
+  await db.query("set role hub");
+  await db.query("select set_config('hub.user_id',$1,false)", [second]);
+  for (const sql of ["select sealed from", "update", "delete from"]) {
+    const set = sql === "update" ? " set issue='expired'" : "";
+    assert.equal(
+      (
+        await db.query(
+          sql + " integration_setup.personal_keys" + set + " where id=$1",
+          [personalId],
+        )
+      ).rowCount,
+      0,
+    );
+  }
+  assert.equal(
+    (
+      await db.query(
+        "select id from integration_setup.apis where integration_setup.owns_api(id)",
+      )
+    ).rowCount,
+    0,
+  );
+  await addPersonal();
+  await user();
+  assert.deepEqual(
+    (await db.query("select id from integration_setup.personal_keys")).rows,
+    [{ id: personalId }],
+  );
   assert.equal((await controls(db)).length, 0);
   await db.query("reset role");
   await db.query("insert into intera_live.readers values($1)", [admin]);

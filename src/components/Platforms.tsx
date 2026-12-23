@@ -4,7 +4,7 @@ import { type ApiIntegration } from "@/api-integrations";
 import { type Summary, format } from "@/server/metrics";
 import { label } from "@/server/periods";
 import { Trend, Channels } from "./Charts";
-import { ProviderMark } from "./Integrations";
+import { ProviderMark } from "./ProviderMark";
 
 type Platform = { id: string; name: string; provider: string; source?: string };
 const builtIn: Platform[] = [
