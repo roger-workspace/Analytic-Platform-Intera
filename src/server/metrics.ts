@@ -177,16 +177,18 @@ export function summarizeWithDaily(
     channels: breakdown("channel"),
   };
   // Daily breakdowns stay outside the snapshot used to match generated reports.
-  const daily = {
-    channels: summary.channels.map((row) =>
-      series(p.days, "channel", row.name),
-    ),
-    pages: summary.pages.map((row) => series(p.days, "sessions", row.name)),
+  const breakdownSeries = (days: string[]) => ({
+    channels: summary.channels.map((row) => series(days, "channel", row.name)),
+    pages: summary.pages.map((row) => series(days, "sessions", row.name)),
     campaigns: summary.campaigns.map((row) =>
-      series(p.days, "delivered", row.name),
+      series(days, "delivered", row.name),
     ),
+  });
+  return {
+    summary,
+    daily: breakdownSeries(p.days),
+    previousDaily: () => breakdownSeries(p.prior),
   };
-  return { summary, daily };
 }
 export function summarize(p: Period, rows: Row[], disabled: Source[] = []) {
   return summarizeWithDaily(p, rows, disabled).summary;

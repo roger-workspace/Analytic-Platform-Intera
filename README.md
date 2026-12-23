@@ -64,6 +64,16 @@ La aplicación está en inglés, con i18next y los textos compartidos en `src/me
 
 GA4, Search Console y Brevo tienen adaptadores de lectura, carga inicial de 90 días, sincronización diaria, controles de autorización, comparativas y descargas. Todo acceso real queda desactivado por defecto. Consulta la [guía de activación](docs/integraciones.md) antes de preparar otro entorno. Supabase Cron comprueba la cola cada 15 minutos. La función de Vercel solo recibe trabajo cuando hay fuentes autorizadas con cargas pendientes o se solicita una prueba técnica.
 
+## Insights
+
+Abre [Insights](http://127.0.0.1:3000/?view=insights) para explorar la demo o entra en **Live data → Insights** con una cuenta autorizada. El período, la fuente y el tipo de día se aplican a todas las vistas de Insights. La demo también permite elegir un canal, una página o una campaña. Las fuentes en vivo solo aportan totales diarios. Los embudos relacionan impresiones con clics y, cuando hay envíos de Brevo, envíos con entregas. Son tasas agregadas por fuente.
+
+Los objetivos se evalúan para el período seleccionado. Las alertas se muestran dentro del panel al abrirlo, al cambiar los filtros y al actualizar los datos. La vista en vivo se actualiza cada cinco minutos mientras esté visible. Se avisa de caídas de al menos un 20 % frente al período anterior y de problemas de cobertura. Las reglas personales admiten umbrales absolutos y variaciones relativas. No se envían correos.
+
+**Reports → Report builder** permite seleccionar métricas, incluir comparaciones o desgloses diarios e imprimir o descargar el resultado en CSV. Las plantillas recuperan los filtros y la selección de métricas para las fechas actuales. Los perfiles de lectura solo consultan. Dirección puede generar informes y guardar reglas. Marketing y Administración pueden guardar también plantillas.
+
+Antes de publicar, aplica [005_insights.sql](supabase/migrations/005_insights.sql) una sola vez tras la migración 004 y registra `005_insights.sql` en `public.applied_migrations(filename)` en la misma transacción. Las preferencias son privadas por usuario y por modo. En local basta con `npm run migrate` con la demo activa. Evita `npm run online` para esta actualización.
+
 ## Secciones por plataforma
 
 **Platforms** conserva el intervalo elegido al cambiar de sección. Google Analytics, Search Console y Brevo muestran sus propias métricas de demostración. LinkedIn y YouTube admiten datos de ejemplo por CSV. El administrador ve también las nuevas plataformas de las importaciones y las APIs personalizadas guardadas. Crear una sección no activa un conector externo. Los datos de **Live data** permanecen separados.

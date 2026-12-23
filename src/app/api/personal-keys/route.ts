@@ -1,3 +1,4 @@
+import { readInput } from "@/server/request-json";
 import { randomUUID } from "node:crypto";
 import { authorized, sameOrigin, audit } from "@/server/access";
 import { encryptionKey } from "@/server/api-integrations";
@@ -17,24 +18,6 @@ const unavailable = () => reply(503, "Credential storage is unavailable.");
 const malformed = () => reply(400, "Invalid request.");
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
-async function readInput(request: Request) {
-  const reader = request.body?.getReader();
-  if (!reader) return null;
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  while (true) {
-    const next = await reader.read();
-    if (next.done) break;
-    size += next.value.byteLength;
-    if (size > 10000) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(next.value);
-  }
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
-}
-
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return reply(403, "Invalid origin.");
   if (
@@ -46,7 +29,7 @@ export async function POST(request: Request) {
   if (!Number.isSafeInteger(size) || size < 0 || size > 10000)
     return malformed();
   try {
-    const data = await readInput(request).catch(() => null);
+    const data = await readInput(request, 10000).catch(() => null);
     if (
       !data ||
       typeof data !== "object" ||

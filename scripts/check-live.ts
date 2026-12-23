@@ -1,4 +1,10 @@
 // Integration check with a disposable PostgreSQL cluster. No external API or credentials.
+import {
+  insightSettings,
+  saveInsights,
+  liveDataset,
+} from "../src/server/insights";
+import { empty, analyze, defaults, funnels } from "../src/insights";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync, mkdtempSync } from "node:fs";
@@ -111,6 +117,7 @@ try {
     "002_manual_integrations",
     "003_api_integrations",
     "004_personal_keys",
+    "005_insights",
     "optional/001_live",
     "optional/002_managed",
   ])
@@ -132,6 +139,13 @@ try {
     [admin],
   );
   await user();
+  const revision = await saveInsights(db, "demo", empty, null);
+  assert(revision);
+  assert.equal(await saveInsights(db, "demo", empty, null), null);
+  assert.equal((await insightSettings(db, "live")).revision, null);
+  const updated = await saveInsights(db, "demo", empty, revision);
+  assert(updated && updated !== revision);
+  assert.equal(await saveInsights(db, "demo", empty, revision), null);
   const second = randomUUID();
   const addPersonal = () =>
     db.query(
@@ -144,6 +158,9 @@ try {
   await db.query("insert into memberships values('demo',$1,'admin')", [second]);
   await db.query("set role hub");
   await db.query("select set_config('hub.user_id',$1,false)", [second]);
+  assert.equal((await insightSettings(db, "demo")).revision, null);
+  assert.equal(await saveInsights(db, "demo", empty, updated), null);
+  assert(await saveInsights(db, "demo", empty, null));
   for (const sql of ["select sealed from", "update", "delete from"]) {
     const set = sql === "update" ? " set issue='expired'" : "";
     assert.equal(
@@ -203,6 +220,10 @@ try {
   await user();
   const rangeToCheck = period("week", "2026-03-09");
   const report = await readReport(db, rangeToCheck);
+  assert.deepEqual(
+    funnels(analyze(liveDataset(report), defaults)).map((f) => f.current),
+    [2, 95],
+  );
   assert.deepEqual(
     report.sources.map((s) => s.readings.map((m) => m.current.value)),
     [[700, 665], [140], [14, 700, 2]],

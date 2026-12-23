@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CalendarDays, ChevronDown, X } from "lucide-react";
 import { DayPicker, TZDate } from "@daypicker/react";
@@ -19,6 +20,7 @@ const utc = (day: string) => new TZDate(day + "T00:00:00Z", "UTC");
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 
 export function Dates({ period, view }: { period: Period; view: string }) {
+  const router = useRouter();
   const [start, setStart] = useState(period.start);
   const [end, setEnd] = useState(period.end);
   const [cursor, move] = useState(period.end);
@@ -57,7 +59,17 @@ export function Dates({ period, view }: { period: Period; view: string }) {
         role="dialog"
         aria-label="Select date range"
       >
-        <form method="get">
+        <form
+          method="get"
+          onSubmit={(event) => {
+            if (view !== "insights" || !selected) return;
+            event.preventDefault();
+            event.currentTarget.parentElement?.hidePopover();
+            router.push("/?view=insights&period=" + selected.key, {
+              scroll: false,
+            });
+          }}
+        >
           <input type="hidden" name="view" value={view} />
           <input type="hidden" name="period" value={selected?.key ?? ""} />
           <div className="pickerBody">

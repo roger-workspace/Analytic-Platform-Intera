@@ -1,3 +1,6 @@
+import { Insights } from "@/components/insights/Insights";
+import { LiveRange } from "@/components/insights/LiveRange";
+import { liveDataset } from "@/server/insights";
 import { keyIssues, type KeyIssue } from "@/personal-keys";
 import { t } from "@/messages";
 import { SourceControls } from "./SourceControls";
@@ -24,11 +27,22 @@ export const metadata = { title: "Live dashboard | INTERA" };
 export default async function IntegrationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; kind?: string; sync?: string }>;
+  searchParams: Promise<{
+    date?: string;
+    kind?: string;
+    sync?: string;
+    view?: string;
+    from?: string;
+    to?: string;
+  }>;
 }) {
   if (!previewEnabled()) notFound();
   const query = await searchParams;
-  const report = await load(query.date, query.kind);
+  const report = await load(
+    query.date,
+    query.kind,
+    query.view === "insights" ? { from: query.from, to: query.to } : undefined,
+  );
   if (!report) redirect("/");
   const { period: p, sources } = report;
   const management = report.management;
@@ -49,19 +63,71 @@ export default async function IntegrationsPage({
     s.readings.some((m) => m.current.coverage > 0),
   );
   const params = new URLSearchParams({ kind: p.kind, date: p.start });
+  const header = (
+    <header>
+      <Brand />
+      <Link href="/?view=integrations" prefetch={false}>
+        <ArrowLeft size={16} />
+        Back to demo
+      </Link>
+      <Theme />
+    </header>
+  );
+  if (report.saved) {
+    const today = dayIn(new Date(), "Europe/Madrid");
+    return (
+      <div className="liveHub">
+        {header}
+        <main>
+          <div className="liveTitle">
+            <h1>Live insights</h1>
+            <Link
+              className="secondary"
+              href={"/integraciones?" + params.toString()}
+            >
+              Live dashboard
+            </Link>
+          </div>
+          <div className="panel">
+            <LiveRange
+              key={p.key}
+              start={p.start}
+              end={p.end > today ? today : p.end}
+              today={today}
+            />
+            {p.kind !== "range" && (query.from || query.to) && (
+              <p role="alert">
+                Invalid date range. Showing the default period.
+              </p>
+            )}
+            <p>
+              {report.dates} · Compared with {report.before}
+            </p>
+          </div>
+          <Insights
+            saved={report.saved}
+            data={liveDataset(report)}
+            role="admin"
+          />
+          <Refresh pending={false} />
+        </main>
+        <LegalFooter />
+      </div>
+    );
+  }
   return (
     <div className="liveHub">
-      <header>
-        <Brand />
-        <Link href="/?view=integrations" prefetch={false}>
-          <ArrowLeft size={16} />
-          Back to demo
-        </Link>
-        <Theme />
-      </header>
+      {header}
       <main>
         <div className="liveTitle">
           <h1>{t("liveTitle")}</h1>
+          <Link
+            className="secondary"
+            prefetch={false}
+            href={"/integraciones?" + params.toString() + "&view=insights"}
+          >
+            Insights
+          </Link>
           <span>
             <ShieldCheck size={16} />
             {management ? "Authorized accounts" : "Read only"}

@@ -1,5 +1,5 @@
 import type { ClientBase } from "pg";
-import { period, shift, interval } from "../../periods";
+import { period, shift, interval, range } from "../../periods";
 import { change, ctr, format } from "../../metrics";
 import {
   catalog,
@@ -27,7 +27,30 @@ export function selection(date?: string, kind?: string, now = new Date()) {
       : fallback;
   return period(kind === "month" ? "month" : "week", day);
 }
-type Period = ReturnType<typeof selection>;
+export function insightRange(from?: string, to?: string, now = new Date()) {
+  if (
+    typeof from !== "string" ||
+    typeof to !== "string" ||
+    !validDay(from) ||
+    !validDay(to) ||
+    from < "2001-01-01" ||
+    to > dayIn(now, "Europe/Madrid") ||
+    from > to ||
+    shift(from, 364) < to
+  )
+    return;
+  const days = range(from, to);
+  return {
+    start: from,
+    end: to,
+    days,
+    prior: range(shift(from, -days.length), shift(from, -1)),
+    kind: "range" as const,
+    key: "range-" + from + "-" + to,
+  };
+}
+type Period =
+  ReturnType<typeof selection> | NonNullable<ReturnType<typeof insightRange>>;
 type SourceStatus = {
   provider: Provider;
   success: string | null;
@@ -92,7 +115,16 @@ export function summarizeLive(
       !!prior.value &&
       current.value !== null &&
       current.value <= prior.value * 0.8;
-    return { name: names[key], rate, current, prior, delta, alert, complete };
+    return {
+      key,
+      name: names[key],
+      rate,
+      current,
+      prior,
+      delta,
+      alert,
+      complete,
+    };
   });
   const stale =
     !source.success ||

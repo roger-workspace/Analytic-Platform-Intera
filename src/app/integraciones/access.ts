@@ -1,7 +1,13 @@
+import { insightSettings } from "@/server/insights";
 import type { ClientBase } from "pg";
 import { authorized } from "@/server/access";
 import { hosted } from "@/server/config";
-import { readReport, selection } from "@/server/connectors/live/report";
+import { dayIn } from "@/server/connectors/live/model";
+import {
+  readReport,
+  selection,
+  insightRange,
+} from "@/server/connectors/live/report";
 import {
   controls,
   googleApp,
@@ -40,10 +46,24 @@ export async function management(db: ClientBase) {
   if (!rows[0].installed) return null;
   return { items: await controls(db), google: !!googleApp(origin) };
 }
-export function load(date?: string, kind?: string) {
+export function load(
+  date?: string,
+  kind?: string,
+  insights?: { from?: string; to?: string },
+) {
   return authorized(async (db, user) => {
     if (!(await liveAccess(db, user.role))) return null;
-    const report = await readReport(db, selection(date, kind));
-    return { ...report, management: await management(db) };
+    const base = selection(date, kind);
+    const today = dayIn(new Date(), "Europe/Madrid");
+    const selected =
+      insights &&
+      (insightRange(insights.from, insights.to) ??
+        (base.end > today ? insightRange(base.start, today) : undefined));
+    const report = await readReport(db, selected || base);
+    return {
+      ...report,
+      saved: insights ? await insightSettings(db, "live") : null,
+      management: insights ? null : await management(db),
+    };
   });
 }

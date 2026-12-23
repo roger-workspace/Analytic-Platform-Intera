@@ -1,3 +1,5 @@
+import { Insights } from "@/components/insights/Insights";
+import { demoDataset, insightSettings } from "@/server/insights";
 import { liveAccess, management } from "./integraciones/access";
 import { LegalFooter } from "@/components/LegalFooter";
 import { Detail } from "@/components/Detail";
@@ -18,6 +20,7 @@ import { redirect } from "next/navigation";
 import {
   LogOut,
   LayoutDashboard,
+  ChartSpline,
   ChartNoAxesCombined,
   FileText,
   Blocks,
@@ -42,6 +45,7 @@ import { signOut } from "./actions";
 const nav = [
   ["overview", t("overview"), LayoutDashboard],
   ["channels", t("channels"), ChartNoAxesCombined],
+  ["insights", "Insights", ChartSpline],
   ["reports", t("reports"), FileText],
   ["integrations", t("integrations"), Blocks],
   ["admin", t("admin"), Settings2],
@@ -107,7 +111,10 @@ export default async function Home({
   const params = await searchParams;
   const period = selectedPeriod(params.period) ?? defaultPeriod;
   const result = await authorized(async (c, user) => {
-    const { summary, connections, daily } = await querySummary(c, period);
+    const { summary, connections, daily, previousDaily } = await querySummary(
+      c,
+      period,
+    );
     const report = (
       await c.query(
         "select id,created_at::text as revision,(extract(epoch from now())*1000)::bigint as stamp from reports where org='demo' and period=$1 and snapshot in ($2::jsonb,$3::jsonb)",
@@ -147,9 +154,17 @@ export default async function Home({
             )
           ).rows
         : [];
+    const display = displaySummary(summary);
     return {
+      insights:
+        params.view === "insights"
+          ? {
+              data: demoDataset(display, daily, previousDaily()),
+              saved: await insightSettings(c, "demo"),
+            }
+          : null,
       personal: params.view === "integrations" ? await personalList(c) : null,
-      summary: displaySummary(summary),
+      summary: display,
       connections,
       role: user.role,
       links,
@@ -177,7 +192,8 @@ export default async function Home({
   const provisional = warnings.filter(isProvisional);
   const missing = warnings.filter((w) => !isProvisional(w));
   const dated =
-    !!platform || ["overview", "reports", "channels"].includes(view);
+    !!platform ||
+    ["overview", "reports", "channels", "insights"].includes(view);
 
   const pages = (
     <Breakdown title={t("pages")} unit={t("sessions")} rows={s.pages} />
@@ -290,14 +306,22 @@ export default async function Home({
           {dated && (
             <div className="tools">
               <Dates period={period} view={view} />
-              {!platform && <Export links={links} />}
+              {view === "reports" && role !== "reader" && (
+                <Link
+                  className="secondary"
+                  href={"/?view=insights&builder=1&period=" + period.key}
+                >
+                  Report builder
+                </Link>
+              )}
+              {!platform && view !== "insights" && <Export links={links} />}
             </div>
           )}
         </div>
-        {dated && provisional.length > 0 && (
+        {dated && view !== "insights" && provisional.length > 0 && (
           <p className="dataNote">{provisional.join(" · ")}</p>
         )}
-        {dated && missing.length > 0 && (
+        {dated && view !== "insights" && missing.length > 0 && (
           <div className="warning">
             <TriangleAlert size={18} />
             Partial report · {missing.join(" · ")}
@@ -313,6 +337,13 @@ export default async function Home({
             campaigns={campaigns}
             admin={role === "admin"}
             live={result.live}
+          />
+        )}
+        {view === "insights" && result.insights && (
+          <Insights
+            {...result.insights}
+            role={role}
+            builder={params.builder === "1"}
           />
         )}
         {view === "overview" && (
