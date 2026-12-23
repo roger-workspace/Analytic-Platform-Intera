@@ -92,10 +92,7 @@ export function PersonalKeys({ keys }: { keys: PersonalList }) {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h2 id="my-keys">My API keys</h2>
-          <p>
-            Keys are private to this login. Use an individual account. Demo
-            reports stay separate.
-          </p>
+          <p>Keys are private to this login. Use an individual account.</p>
         </div>
         {choices.length > 0 && (
           <button
@@ -226,8 +223,8 @@ export function PersonalKeys({ keys }: { keys: PersonalList }) {
             )}
             {edit.action === "delete" ? (
               <p>
-                This removes the saved credential from your account. To revoke
-                it, visit the provider.
+                This removes the saved credential and its dashboard readings. To
+                revoke it, visit the provider.
               </p>
             ) : (
               <>
@@ -253,7 +250,7 @@ export function PersonalKeys({ keys }: { keys: PersonalList }) {
                   {current?.hint} We verify it with the service before saving it
                   encrypted.{" "}
                   {edit.action === "replace" &&
-                    "The current key stays in place if verification fails."}
+                    "The current key stays in place if verification fails. Reconnect your dashboard after replacing it."}
                 </span>
               </>
             )}

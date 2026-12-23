@@ -6,7 +6,13 @@ import { label } from "@/server/periods";
 import { Trend, Channels } from "./Charts";
 import { ProviderMark } from "./ProviderMark";
 
-type Platform = { id: string; name: string; provider: string; source?: string };
+type Platform = {
+  hidden?: boolean;
+  id: string;
+  name: string;
+  provider: string;
+  source?: string;
+};
 const builtIn: Platform[] = [
   {
     id: "ga4",
@@ -26,10 +32,22 @@ const builtIn: Platform[] = [
 ];
 
 export function platformList(
-  manual: Pick<Integration, "id" | "name" | "provider">[],
+  manual: (Pick<Integration, "id" | "name" | "provider"> & {
+    hasReadings: boolean;
+  })[],
   apis: ApiIntegration[],
 ) {
-  const items = [...builtIn];
+  // Keep direct platform URLs usable even before the first import.
+  const items: Platform[] = builtIn.map((item) =>
+    item.id === "linkedin" || item.id === "youtube"
+      ? {
+          ...item,
+          hidden: !manual.some(
+            (m) => m.provider === item.provider && m.hasReadings,
+          ),
+        }
+      : item,
+  );
   for (const row of manual) {
     if (row.provider === "Other source")
       items.push({
@@ -66,24 +84,32 @@ export function PlatformNav({
   return (
     <>
       <span className="groupName">Platforms</span>
-      {items.map((item) => (
-        <a
-          key={item.id}
-          className="platformLink"
-          aria-label={item.name}
-          title={item.name}
-          href={"/?view=" + encodeURIComponent(item.id) + "&period=" + period}
-          aria-current={item.id === view ? "page" : undefined}
-        >
-          <ProviderMark name={item.provider} />
-          <span>{item.name}</span>
-        </a>
-      ))}
+      {items
+        .filter((item) => !item.hidden)
+        .map((item) => (
+          <a
+            key={item.id}
+            className="platformLink"
+            aria-label={item.name}
+            title={item.name}
+            href={"/?view=" + encodeURIComponent(item.id) + "&period=" + period}
+            aria-current={item.id === view ? "page" : undefined}
+          >
+            <ProviderMark name={item.provider} />
+            <span>{item.name}</span>
+          </a>
+        ))}
     </>
   );
 }
 
-function ImportData({ item, data }: { item: Integration; data: Summary }) {
+export function ImportData({
+  item,
+  data,
+}: {
+  item: Integration;
+  data: Summary;
+}) {
   const { start, end } = data.period;
   const rows = item.readings
     .filter((r) => r.date >= start && r.date <= end)

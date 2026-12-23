@@ -1,3 +1,7 @@
+import { fixtures } from "@/server/config";
+import { PersonalWorkspace } from "./PersonalWorkspace";
+import { overviewBrief } from "@/server/overview";
+import { OverviewBrief } from "@/components/OverviewBrief";
 import { Insights } from "@/components/insights/Insights";
 import { demoDataset, insightSettings } from "@/server/insights";
 import { liveAccess, management } from "./integraciones/access";
@@ -34,6 +38,7 @@ import {
   format,
   type Summary,
   displaySummary,
+  changeTone,
   isProvisional,
   originalSnapshot,
 } from "@/server/metrics";
@@ -89,11 +94,7 @@ function Breakdown({
                 <th scope="row">{r.name}</th>
                 <td>{format(r.current)}</td>
                 <td>{format(r.previous)}</td>
-                <td
-                  className={r.delta.startsWith("-") ? "negative" : "positive"}
-                >
-                  {r.delta}
-                </td>
+                <td className={changeTone(r.current, r.previous)}>{r.delta}</td>
               </tr>
             ))}
           </tbody>
@@ -109,6 +110,7 @@ export default async function Home({
   searchParams: Promise<Record<string, string>>;
 }) {
   const params = await searchParams;
+  if (!fixtures()) return <PersonalWorkspace params={params} />;
   const period = selectedPeriod(params.period) ?? defaultPeriod;
   const result = await authorized(async (c, user) => {
     const { summary, connections, daily, previousDaily } = await querySummary(
@@ -148,14 +150,18 @@ export default async function Home({
     const manual =
       user.role === "admin"
         ? (
-            await c.query<Integration>(
-              "select id,name,provider,case when $1 then readings else '[]'::jsonb end as readings from manual_integrations where org='demo' order by updated_at desc,id",
+            await c.query<Integration & { hasReadings: boolean }>(
+              `select id,name,provider,jsonb_array_length(readings)>0 as "hasReadings",case when $1 then readings else '[]'::jsonb end as readings from manual_integrations where org='demo' order by updated_at desc,id`,
               [includeReadings],
             )
           ).rows
         : [];
     const display = displaySummary(summary);
     return {
+      overviewRules:
+        !params.view || params.view === "overview"
+          ? (await insightSettings(c, "demo")).settings.rules
+          : [],
       insights:
         params.view === "insights"
           ? {
@@ -185,6 +191,8 @@ export default async function Home({
   const [view, title] = platform
     ? [platform.id, platform.name]
     : (items.find((n) => n[0] === params.view) ?? nav[0]);
+  const brief =
+    view === "overview" ? overviewBrief(s, result.overviewRules) : null;
   const warnings = s.warnings.filter(
     (w) =>
       !platform || (platform.source && w.startsWith(platform.source + " ")),
@@ -343,14 +351,26 @@ export default async function Home({
           <Insights
             {...result.insights}
             role={role}
+            section={
+              params.section === "goals"
+                ? "Goals"
+                : params.section === "alerts"
+                  ? "Alerts"
+                  : undefined
+            }
             builder={params.builder === "1"}
           />
         )}
-        {view === "overview" && (
+        {brief && (
           <>
-            <Indicators metrics={s.metrics.slice(0, 4)} />
+            <OverviewBrief
+              brief={brief}
+              period={period.key}
+              writable={role !== "reader"}
+            />
+            <Indicators metrics={s.metrics.slice(0, 4)} goals={brief.goals} />
             <div className="overviewCharts">
-              <Trend data={s} view={view} />
+              <Trend data={s} view="overview" />
               <ChannelRing data={s} />
             </div>
             <div className="tables">

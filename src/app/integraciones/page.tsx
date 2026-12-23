@@ -1,6 +1,7 @@
 import { Insights } from "@/components/insights/Insights";
 import { LiveRange } from "@/components/insights/LiveRange";
 import { liveDataset } from "@/server/insights";
+import { fixtures } from "@/server/config";
 import { keyIssues, type KeyIssue } from "@/personal-keys";
 import { t } from "@/messages";
 import { SourceControls } from "./SourceControls";
@@ -66,9 +67,9 @@ export default async function IntegrationsPage({
   const header = (
     <header>
       <Brand />
-      <Link href="/?view=integrations" prefetch={false}>
+      <Link href={fixtures() ? "/?view=integrations" : "/"} prefetch={false}>
         <ArrowLeft size={16} />
-        Back to demo
+        {fixtures() ? "Back to demo" : "My dashboard"}
       </Link>
       <Theme />
     </header>
@@ -134,8 +135,7 @@ export default async function IntegrationsPage({
           </span>
         </div>
         <p>
-          Only approved accounts appear here. Demo data and CSV uploads stay
-          separate.
+          Only approved accounts appear here. Private sources stay separate.
         </p>
         {notice && (
           <p className="hint" role="status">

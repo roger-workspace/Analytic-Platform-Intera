@@ -1,3 +1,4 @@
+import { fixtures } from "@/server/config";
 import { readInput } from "@/server/request-json";
 import { authorized, sameOrigin } from "@/server/access";
 import { saveInsights, validId, validSettings } from "@/server/insights";
@@ -15,14 +16,15 @@ export async function POST(request: Request) {
       return fail(400);
     const { mode, revision, settings } = data;
     if (
-      (mode !== "demo" && mode !== "live") ||
+      (mode !== "demo" && mode !== "live" && mode !== "personal") ||
       (revision !== null && !validId(revision)) ||
       !validSettings(settings, mode)
     )
       return fail(400);
     return (
       (await authorized(async (db, user) => {
-        if (user.role === "reader") return fail(403);
+        if ((mode === "demo" && !fixtures()) || user.role === "reader")
+          return fail(403);
         if (mode === "live" && !(await liveAccess(db, user.role)))
           return fail(403);
         if (user.role === "director" && settings.templates.length)

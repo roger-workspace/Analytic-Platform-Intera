@@ -32,6 +32,19 @@ export function change(
     (rate ? " pp" : previous ? " %" : "")
   );
 }
+// The dashboard uses percentage points for rates and relative change for counts.
+export function changeTone(current: Value, previous: Value, rate = false) {
+  if (current === null || previous === null || (!rate && !previous))
+    return "neutral";
+  const difference = current - previous;
+  if (
+    rate
+      ? Math.abs(difference) < 0.1 - 1e-10
+      : Math.abs(difference) * 100 < previous
+  )
+    return "neutral";
+  return difference < 0 ? "negative" : "positive";
+}
 function sum(values: Value[]) {
   const valid = values.filter((x) => x !== null);
   return valid.length ? valid.reduce((a, b) => a + b, 0) : null;

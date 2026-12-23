@@ -3,31 +3,13 @@ import { Bell, Target } from "lucide-react";
 import {
   conditions,
   displayValue,
-  evaluate,
   type Analysis,
   type Filters,
   type Rule,
   type Metric,
-  type Reading,
+  activeRules,
+  anomalies,
 } from "@/insights";
-
-export function activeRules(rows: Reading[], rules: Rule[], filters: Filters) {
-  return rules.flatMap((rule) => {
-    const row = rows.find((r) => r.key === rule.metric);
-    if (!row || rule.days !== filters.days || rule.segment !== filters.segment)
-      return [];
-    return [{ rule, row, met: evaluate(row, rule.condition, rule.value) }];
-  });
-}
-export function anomalies(rows: Reading[]) {
-  return rows.filter((r, i) =>
-    r.note
-      ? rows.findIndex(
-          (other) => other.note === r.note && other.source === r.source,
-        ) === i
-      : evaluate(r, "Drop by %", 20) === true,
-  );
-}
 
 type Props = {
   apply: (filters: Filters) => void;

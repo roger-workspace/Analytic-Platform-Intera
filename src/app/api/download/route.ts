@@ -1,7 +1,9 @@
+import { fixtures } from "@/server/config";
 import { timingSafeEqual } from "node:crypto";
 import { authorized, signature, audit } from "@/server/access";
 import { pdf, xlsx } from "@/server/reports";
 export async function GET(req: Request) {
+  if (!fixtures()) return new Response(null, { status: 404 });
   const query = new URL(req.url).searchParams;
   const revision = query.get("revision") ?? "";
   const id = query.get("id") ?? "",

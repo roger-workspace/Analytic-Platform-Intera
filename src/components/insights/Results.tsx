@@ -1,3 +1,4 @@
+"use client";
 import { useState } from "react";
 import { format } from "@/server/metrics";
 import { label } from "@/server/periods";

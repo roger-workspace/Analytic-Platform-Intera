@@ -1,3 +1,4 @@
+import { fixtures } from "@/server/config";
 import { randomUUID } from "node:crypto";
 import type { ApiIntegration } from "@/api-integrations";
 import { authorized, sameOrigin, audit } from "@/server/access";
@@ -12,6 +13,7 @@ const invalid = (error: string, status = 400) =>
   Response.json({ error }, { status });
 
 export async function POST(req: Request) {
+  if (!fixtures()) return new Response(null, { status: 404 });
   if (!sameOrigin(req)) return invalid("Invalid origin.", 403);
   return (
     (await authorized(async (c, user) => {

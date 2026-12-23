@@ -23,18 +23,7 @@ export function demoDataset(
   prior: typeof daily,
 ): Dataset {
   const labels = { channels: "Channel", pages: "Page", campaigns: "Campaign" };
-  const totals: Dataset["totals"] = {};
-  for (const m of s.metrics) {
-    if (s.warnings.includes(m.source + " disconnected")) continue;
-    const provisional = s.warnings.some(
-      (w) => w.startsWith(m.source + " ") && isProvisional(w),
-    );
-    totals[m.key] = {
-      current: m.points,
-      prior: m.prior,
-      note: provisional ? "Provisional" : undefined,
-    };
-  }
+  const totals = demoTotals(s);
   return {
     mode: "demo",
     days: s.period.days,
@@ -136,19 +125,23 @@ export function validSettings(s: unknown, mode: Mode): s is Settings {
     )
   );
 }
+const preferences = (mode: Mode) =>
+  mode === "personal"
+    ? "integration_setup.personal_preferences"
+    : "integration_setup.insight_preferences";
 export async function insightSettings(
   db: ClientBase,
   mode: Mode,
 ): Promise<Saved> {
   const available = !!(
-    await db.query(
-      "select to_regclass('integration_setup.insight_preferences') is not null as ready",
-    )
+    await db.query("select to_regclass($1) is not null as ready", [
+      preferences(mode),
+    ])
   ).rows[0].ready;
   const row = available
     ? (
         await db.query(
-          "select settings,revision from integration_setup.insight_preferences where owner_id=public.actor() and mode=$1",
+          `select settings,revision from ${preferences(mode)} where owner_id=public.actor() and mode=$1`,
           [mode],
         )
       ).rows[0]
@@ -169,12 +162,28 @@ export async function saveInsights(
 ): Promise<string | null> {
   const res = revision
     ? await db.query(
-        "update integration_setup.insight_preferences set settings=$2,revision=gen_random_uuid() where mode=$1 and owner_id=public.actor() and revision=$3 returning revision",
+        `update ${preferences(mode)} set settings=$2,revision=gen_random_uuid() where mode=$1 and owner_id=public.actor() and revision=$3 returning revision`,
         [mode, settings, revision],
       )
     : await db.query(
-        "insert into integration_setup.insight_preferences(mode,settings) values($1,$2) on conflict do nothing returning revision",
+        `insert into ${preferences(mode)}(mode,settings) values($1,$2) on conflict do nothing returning revision`,
         [mode, settings],
       );
   return res.rows[0]?.revision ?? null;
+}
+
+export function demoTotals(s: Summary) {
+  const totals: Dataset["totals"] = {};
+  for (const m of s.metrics) {
+    if (s.warnings.includes(m.source + " disconnected")) continue;
+    const provisional = s.warnings.some(
+      (w) => w.startsWith(m.source + " ") && isProvisional(w),
+    );
+    totals[m.key] = {
+      current: m.points,
+      prior: m.prior,
+      note: provisional ? "Provisional" : undefined,
+    };
+  }
+  return totals;
 }

@@ -27,7 +27,7 @@ export const defaults: Filters = {
   segment: "",
   days: "All days",
 };
-export type Mode = "demo" | "live";
+export type Mode = "demo" | "live" | "personal";
 type Values = (number | null)[];
 export type Series = { current: Values; prior: Values; note?: string };
 export type Dataset = {
@@ -262,4 +262,22 @@ export function reportCSV(
         .join(","),
     )
     .join("\r\n");
+}
+
+export function activeRules(rows: Reading[], rules: Rule[], filters: Filters) {
+  return rules.flatMap((rule) => {
+    const row = rows.find((r) => r.key === rule.metric);
+    if (!row || rule.days !== filters.days || rule.segment !== filters.segment)
+      return [];
+    return [{ rule, row, met: evaluate(row, rule.condition, rule.value) }];
+  });
+}
+export function anomalies(rows: Reading[]) {
+  return rows.filter((r, i) =>
+    r.note
+      ? rows.findIndex(
+          (other) => other.note === r.note && other.source === r.source,
+        ) === i
+      : evaluate(r, "Drop by %", 20) === true,
+  );
 }

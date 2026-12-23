@@ -46,11 +46,20 @@ export async function workbook(r: Report) {
       "N/A indicates unavailable data. Partial figures include only available days.",
     ]);
   }
+  for (const source of r.imports ?? []) {
+    const sheet = book.addWorksheet(source.name);
+    sheet.columns = [25, 30, 25].map((width) => ({ width }));
+    sheet.addRow(["INTERA", source.name, "CSV import"]);
+    sheet.addRow(["Period", r.dates]);
+    sheet.addRow(["Date", "Metric", "Value"]).font = { bold: true };
+    for (const reading of source.readings)
+      sheet.addRow([reading.date, reading.metric, reading.value]);
+  }
   return book.xlsx.writeBuffer();
 }
 export async function documentPDF(r: Report) {
   const doc = await PDFDocument.create();
-  const page = doc.addPage([595, 842]);
+  let page = doc.addPage([595, 842]);
   const font = await doc.embedFont(StandardFonts.Helvetica);
   let y = 794;
   function line(value: string, size = 10, x = 30) {
@@ -100,5 +109,27 @@ export async function documentPDF(r: Report) {
   line(
     "N/A indicates unavailable data. Partial figures include only available days.",
   );
+  for (const [i, source] of (r.imports ?? []).entries()) {
+    if (r.sources.length || i) {
+      page = doc.addPage([595, 842]);
+      y = 794;
+      line("INTERA  /  Live dashboard", 20);
+      y -= 32;
+      line(r.dates, 12);
+      y -= 42;
+    } else y -= 38;
+    line(source.name + "   ·   CSV import", 14);
+    y -= 24;
+    line(
+      "Latest reading per metric in the selected period. All readings are available in Excel.",
+    );
+    y -= 30;
+    row(["Metric", "Date", "Value"]);
+    const latest = new Map(
+      source.readings.map((reading) => [reading.metric, reading]),
+    );
+    for (const reading of latest.values())
+      row([reading.metric, reading.date, display(reading.value)]);
+  }
   return doc.save();
 }

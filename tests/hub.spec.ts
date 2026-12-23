@@ -253,6 +253,7 @@ test("alta manual, CSV y eliminación en móvil", async ({ page }) => {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await expect(page.locator('.navLinks a[title="LinkedIn"]')).toHaveCount(1);
   await page.goto("/?view=linkedin&period=month-2026-12-01");
   await expect(
     page.locator(".csvPanel").filter({ hasText: name }),
@@ -276,8 +277,6 @@ test("navegación adaptable, movimiento reducido y logotipos", async ({
     "Reports",
     "Google Analytics",
     "Search Console",
-    "LinkedIn",
-    "YouTube",
     "Brevo",
     "Integrations",
     "Administration",
@@ -345,6 +344,12 @@ test("pie legal, barra lateral, resumen y detalle por canal", async ({
   await expect(page.locator(".sourceHealth")).toBeVisible();
 
   await expect(page.locator(".overview .kpi")).toHaveCount(4);
+  await expect(page.locator(".overviewBrief")).toContainText(
+    "Sessions grew 9.6%, but email deliveries fell 10.7%",
+  );
+  await expect(
+    page.locator(".kpi").filter({ hasText: "Organic CTR" }).locator(".neutral"),
+  ).toBeVisible();
   await expect(page.locator(".plot rect")).toHaveCount(0);
   await expect(page.locator(".channelRing .ring")).toBeVisible();
   await expect(page.locator(".tables .breakdown")).toHaveCount(2);
@@ -586,8 +591,7 @@ test("calendar ranges, source navigation and demo boundaries", async ({
   await page.getByRole("link", { name: "Brevo" }).click();
   await expect(page.locator(".trend h2")).toHaveText("Delivered emails");
   await expect(page.locator(".breakdown")).toContainText("Email campaigns");
-  await page.getByRole("link", { name: "YouTube" }).click();
-  await expect(page.locator(".platformEmpty")).toContainText("No data yet");
+  await expect(page.getByRole("link", { name: "YouTube" })).toHaveCount(0);
   await page.getByRole("link", { name: "Overview" }).click();
   await page.setViewportSize({ width: 320, height: 740 });
   await trigger.click();

@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import {
   analyze,
+  activeRules,
+  anomalies,
   defaults,
   metrics,
   sources,
@@ -21,7 +23,7 @@ import {
 } from "@/insights";
 import { interval } from "@/server/periods";
 import { Performance, Funnels } from "./Results";
-import { activeRules, anomalies, Rules } from "./Rules";
+import { Rules } from "./Rules";
 import { Builder } from "./Builder";
 import "./insights.css";
 
@@ -33,11 +35,17 @@ const sections = [
   ["Report builder", FilePenLine],
 ] as const;
 type Section = (typeof sections)[number][0];
-type Props = { data: Dataset; saved: Saved; role: string; builder?: boolean };
-export function Insights({ data, saved, role, builder }: Props) {
+type Props = {
+  data: Dataset;
+  saved: Saved;
+  role: string;
+  builder?: boolean;
+  section?: "Goals" | "Alerts";
+};
+export function Insights({ data, saved, role, builder, section }: Props) {
   const writable = role !== "reader";
   const [tab, go] = useState<Section>(
-    builder && writable ? "Report builder" : "Performance",
+    builder && writable ? "Report builder" : (section ?? "Performance"),
   );
   const [filters, setFilters] = useState<Filters>(defaults);
   const [store, setStore] = useState(saved);

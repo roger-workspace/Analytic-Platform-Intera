@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Blocks } from "lucide-react";
 const marks: Record<string, string> = {
   GA4: "analytics.svg",
+  "Google Analytics": "analytics.svg",
   "Google Analytics 4": "analytics.svg",
   "Search Console": "search-console.png",
   Brevo: "brevo.svg",

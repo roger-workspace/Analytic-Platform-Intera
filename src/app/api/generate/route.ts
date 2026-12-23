@@ -1,6 +1,8 @@
+import { fixtures } from "@/server/config";
 import { authorized, sameOrigin, querySummary, audit } from "@/server/access";
 import { selectedPeriod } from "@/server/periods";
 export async function POST(req: Request) {
+  if (!fixtures()) return new Response(null, { status: 404 });
   if (!sameOrigin(req)) return new Response(null, { status: 403 });
   const data = await req.formData();
   return (

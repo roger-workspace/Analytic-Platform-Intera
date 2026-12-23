@@ -29,10 +29,40 @@ const listen = async (server) => {
   return "http://" + host + ":" + server.address().port;
 };
 let requests = 0;
-const provider = createServer((req, res) => {
+const siteUrl = "sc-domain:example.invalid";
+const provider = createServer(async (req, res) => {
   requests++;
   const key = req.headers["api-key"];
   res.setHeader("Content-Type", "application/json");
+  if (req.url.startsWith("/webmasters/v3/sites")) {
+    if (req.headers.authorization !== "Bearer " + other)
+      return res.writeHead(401).end();
+    const site = { siteUrl, permissionLevel: "siteOwner" };
+    if (req.url.endsWith("/sites"))
+      return res.end(JSON.stringify({ siteEntry: [site] }));
+    if (req.url.endsWith(encodeURIComponent(siteUrl)))
+      return res.end(JSON.stringify(site));
+    if (req.url.endsWith("/searchAnalytics/query")) {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      const { startDate, endDate, startRow, rowLimit } = JSON.parse(body);
+      const rows = [];
+      for (
+        let day = Date.parse(startDate);
+        day <= Date.parse(endDate);
+        day += 86400000
+      )
+        rows.push({
+          keys: [new Date(day).toISOString().slice(0, 10)],
+          clicks: 20,
+          impressions: 1000,
+        });
+      return res.end(
+        JSON.stringify({ rows: rows.slice(startRow, startRow + rowLimit) }),
+      );
+    }
+    return res.writeHead(404).end();
+  }
   if (!good.has(key) || failures.has(key)) {
     const [status, message] = failures.get(key) ?? [401, "invalid key"];
     res.writeHead(status).end(JSON.stringify({ message, echo: key }));
@@ -46,7 +76,10 @@ const local = await listen(provider);
 const nativeFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = new URL(input.url ?? input);
-  if (url.origin === "https://api.brevo.com")
+  if (
+    url.origin === "https://api.brevo.com" ||
+    url.origin === "https://www.googleapis.com"
+  )
     return nativeFetch(local + url.pathname + url.search, init);
   if (url.hostname !== host) throw Error("Non-local request blocked");
   return nativeFetch(input, init);
@@ -81,6 +114,7 @@ try {
     page.on("response", (response) => {
       if (
         response.url().endsWith(api) ||
+        response.url().endsWith("/api/dashboard") ||
         response.url().includes("view=integrations")
       )
         checks.push(response.text().catch(() => ""));
@@ -220,6 +254,154 @@ try {
     await p.reload();
     await expect(row(p)).toHaveCount(0);
   }
+  async function verifyExports() {
+    for (const [extension, prefix] of [
+      ["pdf", "%PDF"],
+      ["xlsx", "PK"],
+    ]) {
+      const url = await admin
+        .locator('form[action$="' + extension + '"]')
+        .getAttribute("action");
+      const response = await admin.request.post(url, {
+        headers: { origin: baseURL },
+      });
+      assert.equal(response.status(), 200);
+      assert.equal(
+        (await response.body()).subarray(0, prefix.length).toString(),
+        prefix,
+      );
+      assert.equal(
+        (
+          await reader.request.post(url, { headers: { origin: baseURL } })
+        ).status(),
+        403,
+      );
+    }
+  }
+  const card = (name) => admin.locator(".feedCard").filter({ hasText: name });
+  const search = card("Search Console");
+  const social = card("YouTube");
+  const savedSearch = admin
+    .locator(".personalKeys .keyRow")
+    .filter({ hasText: "Search Console" });
+  await expect(savedSearch).toHaveCount(0);
+  await expect(social.getByText("Import CSV")).toBeVisible();
+  await button(admin, "Add API key").click();
+  await admin.selectOption("#personal-service", "search");
+  await submit(admin, other);
+  await expect(savedSearch).toContainText("Connected");
+  try {
+    await search.locator("input[name=account]").fill(siteUrl);
+    const connected = admin.waitForRequest((r) =>
+      r.url().endsWith("/api/dashboard"),
+    );
+    await search.getByText("Connect to dashboard").click();
+    const request = (await connected).postDataJSON();
+    assertSafe(JSON.stringify(request));
+    await expect(search).toContainText("Data through");
+    for (const [client, status] of [
+      [anonymous, 401],
+      [reader, 409],
+      [admin, 409],
+    ]) {
+      const response = await client.request.post("/api/dashboard", {
+        headers: { origin: baseURL },
+        data: request,
+      });
+      assert.equal(response.status(), status);
+    }
+    await search.getByText("Refresh now").click();
+    await expect(search.getByText("Refresh now")).toBeEnabled();
+    await admin.goto("/");
+    await expect(admin.locator(".overviewBrief")).toContainText(
+      "little change",
+    );
+    await expect(admin.locator(".kpi").first()).toContainText("600");
+    await expect(admin.locator("body")).not.toContainText(/demo/i);
+    await expect(admin.locator("a[title=YouTube]")).toHaveCount(0);
+    await admin.locator(".overviewBrief a[href*='section=goals']").click();
+    const target = String(1100 + Math.floor(Math.random() * 100));
+    const savedGoal = admin.locator(".insItem").filter({ hasText: target });
+    await expect(savedGoal).toHaveCount(0);
+    await admin
+      .getByRole("combobox", { name: "Metric", exact: true })
+      .selectOption("clicks");
+    await admin.getByLabel("Target", { exact: true }).fill(target);
+    await admin.getByRole("button", { name: "Add goal" }).click();
+    await expect(savedGoal).toBeVisible();
+    try {
+      await admin.goto("/");
+      await expect(admin.locator(".kpiGoal")).toContainText(
+        Math.floor(60000 / Number(target)) + "% of goal",
+      );
+      await admin.screenshot({
+        path: "test-results/overview-personal.png",
+        fullPage: true,
+      });
+      await admin.locator(".overviewBrief a[href*='section=alerts']").click();
+      await expect(
+        admin.getByRole("heading", { name: "Automatic alerts" }),
+      ).toBeVisible();
+    } finally {
+      await admin.goto("/?view=insights&section=goals");
+      await savedGoal.getByText("Remove").click();
+      await expect(savedGoal).toHaveCount(0);
+    }
+    await reader.goto("/");
+    await expect(reader.locator(".connectEmpty")).toContainText(
+      "Connect your first source",
+    );
+    await reader.screenshot({
+      path: "test-results/overview-empty.png",
+      fullPage: true,
+    });
+    await admin.goto("/?view=reports");
+    await verifyExports();
+    const tomorrow = new Date(Date.now() + 86400000);
+    tomorrow.setUTCHours(13, 0, 0, 0);
+    await admin.clock.setFixedTime(tomorrow);
+    const auto = admin.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/dashboard") &&
+        r.request().postDataJSON().action === "refresh",
+    );
+    await admin.goto("/");
+    assert.equal((await auto).status(), 200);
+  } finally {
+    await admin.goto("/?view=integrations");
+    await savedSearch.getByText("Remove key").click();
+    await button(admin, "Confirm removal").click();
+    await expect(savedSearch).toHaveCount(0);
+  }
+  await expect(search).toContainText("Not linked");
+  await admin.screenshot({
+    path: "test-results/personal-sources.png",
+    fullPage: true,
+  });
+  await social.locator("input").setInputFiles({
+    name: "test.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("date,metric,value\n2026-03-01,views,123"),
+  });
+  await social.getByText("Import CSV").click();
+  await expect(social).toContainText("Data through");
+  try {
+    await admin.goto("/");
+    await expect(admin.locator("a[title=YouTube]")).toBeVisible();
+    await expect(admin.locator(".detailCount")).toContainText("123");
+    await admin.goto("/?view=reports");
+    await verifyExports();
+    await reader.reload();
+    await expect(reader.locator("a[title=YouTube]")).toHaveCount(0);
+  } finally {
+    await admin.goto("/?view=integrations");
+    await social.getByText("Remove source").click();
+    await social.getByText("Confirm removal").click();
+    await expect(social.getByText("Import CSV")).toBeVisible();
+  }
+  console.log(
+    "Dashboard connection, refresh, isolation, exports and CSV passed.",
+  );
   for (const body of await Promise.all(checks)) assertSafe(body);
   console.log(
     "Personal key lifecycle, isolation, redaction and provider errors passed.",

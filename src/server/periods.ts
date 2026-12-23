@@ -108,11 +108,11 @@ export function selectedPeriod(key: unknown) {
     demoRange(start, end)
   );
 }
-export function presetStart(length: 7 | 15 | "month" | 365) {
-  if (length !== "month") return shift(last, 1 - length);
-  const previous = period("month", last).prior;
+export function presetStart(length: 7 | 15 | "month" | 365, anchor = last) {
+  if (length !== "month") return shift(anchor, 1 - length);
+  const previous = period("month", anchor).prior;
   return shift(
-    previous[Math.min(date(last).getUTCDate(), previous.length) - 1],
+    previous[Math.min(date(anchor).getUTCDate(), previous.length) - 1],
     1,
   );
 }

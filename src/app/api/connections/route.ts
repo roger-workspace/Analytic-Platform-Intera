@@ -1,6 +1,8 @@
+import { fixtures } from "@/server/config";
 import { authorized, sameOrigin, audit } from "@/server/access";
 import { sources } from "@/server/connectors/demo";
 export async function POST(req: Request) {
+  if (!fixtures()) return new Response(null, { status: 404 });
   if (!sameOrigin(req)) return new Response(null, { status: 403 });
   const data = await req.formData();
   return (

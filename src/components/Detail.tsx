@@ -7,7 +7,7 @@ import {
   Mail,
   ChartNoAxesCombined,
 } from "lucide-react";
-import { format, type Summary } from "@/server/metrics";
+import { changeTone, format, type Summary } from "@/server/metrics";
 import { label } from "@/server/periods";
 import { t } from "@/messages";
 
@@ -76,11 +76,7 @@ export function Detail({
                     <i />
                     {format(row.current)} {unit.toLowerCase()}
                   </span>
-                  <span
-                    className={
-                      row.delta.startsWith("-") ? "negative" : "positive"
-                    }
-                  >
+                  <span className={changeTone(row.current, row.previous)}>
                     {row.delta}
                   </span>
                 </div>

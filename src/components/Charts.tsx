@@ -14,7 +14,8 @@ import {
   ArrowUpRight,
   ArrowDownRight,
 } from "lucide-react";
-import { format, type Summary } from "@/server/metrics";
+import type { OverviewBrief } from "@/server/overview";
+import { changeTone, format, type Summary } from "@/server/metrics";
 import { label } from "@/server/periods";
 type Metric = Summary["metrics"][number];
 const palette = [
@@ -74,7 +75,13 @@ function Metadata({ m }: { m: Metric }) {
     </details>
   );
 }
-export function Indicators({ metrics }: { metrics: Metric[] }) {
+export function Indicators({
+  metrics,
+  goals = [],
+}: {
+  metrics: Metric[];
+  goals?: OverviewBrief["goals"];
+}) {
   return (
     <div className="indicators">
       {metrics.map((m, i) => {
@@ -82,6 +89,11 @@ export function Indicators({ metrics }: { metrics: Metric[] }) {
         const color = palette[i];
         const max = Math.max(1, ...m.points.map((n) => n ?? 0));
         const path = series(m.points, max, m.points.length);
+        const tone =
+          m.delta === "N/A"
+            ? "neutral"
+            : changeTone(m.current, m.previous, m.rate);
+        const targets = goals.filter((g) => g.key === m.key);
         const Delta = m.delta.startsWith("-") ? ArrowDownRight : ArrowUpRight;
         return (
           <article className="panel kpi" key={m.key}>
@@ -103,18 +115,8 @@ export function Indicators({ metrics }: { metrics: Metric[] }) {
             <div className="metricBody">
               <div>
                 <strong>{format(m.current, m.rate)}</strong>
-                <span
-                  className={
-                    m.delta.startsWith("-")
-                      ? "negative"
-                      : m.delta.startsWith("+")
-                        ? "positive"
-                        : ""
-                  }
-                >
-                  {/^[+-]/.test(m.delta) && (
-                    <Delta size={14} aria-hidden="true" />
-                  )}
+                <span className={tone}>
+                  {tone !== "neutral" && <Delta size={14} aria-hidden="true" />}
                   {m.delta}
                 </span>
               </div>
@@ -142,6 +144,23 @@ export function Indicators({ metrics }: { metrics: Metric[] }) {
                 />
               </svg>
             </div>
+            {targets.map((g) => (
+              <div key={g.id} className="kpiGoal">
+                <span>
+                  {g.progress === null
+                    ? "Goal on hold"
+                    : g.progress + "% of goal"}{" "}
+                  · {g.target}
+                </span>
+                {g.progress !== null && (
+                  <progress
+                    aria-label={m.title + " goal of " + g.target}
+                    max={100}
+                    value={Math.min(100, g.progress)}
+                  />
+                )}
+              </div>
+            ))}
           </article>
         );
       })}
@@ -155,7 +174,8 @@ export function Trend({
   data: Summary;
   view: "overview" | "channels";
 }) {
-  const [index, set] = useState(0);
+  const [selected, set] = useState(0);
+  const index = selected < data.metrics.length ? selected : 0;
   const chart = (
     <DailyChart
       data={data}
@@ -208,11 +228,9 @@ function DailyChart({
             <strong className="totalValue">{format(m.current, m.rate)}</strong>{" "}
             <span
               className={
-                m.delta.startsWith("-")
-                  ? "negative"
-                  : m.delta.startsWith("+")
-                    ? "positive"
-                    : ""
+                m.delta === "N/A"
+                  ? "neutral"
+                  : changeTone(m.current, m.previous, m.rate)
               }
             >
               {m.delta}

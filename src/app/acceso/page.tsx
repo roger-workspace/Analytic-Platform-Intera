@@ -4,7 +4,7 @@ import "./login.css";
 import { Theme } from "@/components/Theme";
 import { t } from "../../messages";
 import { signIn, recover, reset } from "../actions";
-import { hosted } from "@/server/config";
+import { hosted, fixtures } from "@/server/config";
 import { Brand, Demo } from "@/components/Brand";
 import { Password } from "@/components/Password";
 export const metadata = { title: "Sign in | INTERA" };
@@ -34,7 +34,7 @@ export default async function Login({
   searchParams: Promise<Record<string, string>>;
 }) {
   const { mode, error, changed } = await searchParams;
-  // The online demo has no recovery mailbox.
+  // The hosted installation has no recovery mailbox.
   const recovery = !hosted();
   const step =
     recovery && (mode === "reset" || mode === "recover") ? mode : "login";
@@ -51,7 +51,7 @@ export default async function Login({
         <LoginGlow />
       </section>
       <header className="entryTop">
-        <Demo />
+        {fixtures() && <Demo />}
         <Theme />
       </header>
       <main className="entry">

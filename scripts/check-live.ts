@@ -1,3 +1,4 @@
+import { saveFeed, feeds } from "../src/server/dashboard";
 // Integration check with a disposable PostgreSQL cluster. No external API or credentials.
 import {
   insightSettings,
@@ -118,6 +119,7 @@ try {
     "003_api_integrations",
     "004_personal_keys",
     "005_insights",
+    "006_personal_dashboard",
     "optional/001_live",
     "optional/002_managed",
   ])
@@ -149,10 +151,25 @@ try {
   const second = randomUUID();
   const addPersonal = () =>
     db.query(
-      "insert into integration_setup.personal_keys(id,service,sealed) values(gen_random_uuid(),'brevo',$1) returning id",
+      "insert into integration_setup.personal_keys(id,service,sealed) values(gen_random_uuid(),'brevo',$1) returning id,revision",
       [randomBytes(48)],
     );
-  const personalId = (await addPersonal()).rows[0].id;
+  const { id: personalId, revision: keyRevision } = (await addPersonal())
+    .rows[0];
+  const storeBrevo = () =>
+    saveFeed(
+      db,
+      "brevo",
+      "42",
+      [{ day: "2026-03-10", metric: "sent", value: 42 }],
+      "2026-03-10",
+      personalId,
+      keyRevision,
+      null,
+    );
+  assert(await storeBrevo());
+  assert.equal((await feeds(db))?.length, 1);
+  assert(await saveInsights(db, "personal", empty, null));
   await db.query("reset role");
   await db.query("insert into auth.users values($1)", [second]);
   await db.query("insert into memberships values('demo',$1,'admin')", [second]);
@@ -182,6 +199,9 @@ try {
     0,
   );
   await addPersonal();
+  assert.equal((await feeds(db))?.length, 0);
+  assert.equal((await insightSettings(db, "personal")).revision, null);
+  await assert.rejects(storeBrevo(), { code: "42501" });
   await user();
   assert.deepEqual(
     (await db.query("select id from integration_setup.personal_keys")).rows,

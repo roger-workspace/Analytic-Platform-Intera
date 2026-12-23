@@ -185,5 +185,7 @@ export async function readReport(db: ClientBase, p: Period) {
     sources,
   };
 }
-export type Report = Awaited<ReturnType<typeof readReport>>;
+export type Report = Awaited<ReturnType<typeof readReport>> & {
+  imports?: { name: string; readings: import("../../../manual").Reading[] }[];
+};
 export const display = (v: number | null, rate = false) => format(v, rate);

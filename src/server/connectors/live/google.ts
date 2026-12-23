@@ -14,12 +14,18 @@ export type GoogleGrant = {
 export function googleConnector(
   provider: keyof typeof scopes,
   account: string,
-  grant: GoogleGrant,
+  grant: GoogleGrant | { accessToken: string },
   request: RequestJSON,
 ): Connector {
   let token = "",
     expires = 0;
   async function renew() {
+    if ("accessToken" in grant) {
+      check(grant.accessToken, "auth");
+      token = grant.accessToken;
+      expires = Infinity;
+      return;
+    }
     const body = new URLSearchParams({
       client_id: grant.clientId,
       client_secret: grant.clientSecret,
@@ -64,7 +70,12 @@ export function googleConnector(
           }),
         );
       } catch (e) {
-        if (!(e instanceof SyncError && e.code === "auth") || attempt) throw e;
+        if (
+          "accessToken" in grant ||
+          !(e instanceof SyncError && e.code === "auth") ||
+          attempt
+        )
+          throw e;
         token = "";
       }
     }
@@ -80,7 +91,9 @@ export function googleConnector(
   return {
     async verify() {
       check(
-        grant.clientId && grant.clientSecret && grant.refreshToken,
+        "accessToken" in grant
+          ? grant.accessToken
+          : grant.clientId && grant.clientSecret && grant.refreshToken,
         "config",
       );
       if (provider === "ga4") {
