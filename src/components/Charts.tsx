@@ -33,13 +33,13 @@ const icons = {
 };
 // Keep every observation, break at missing days and constrain curves to adjacent values.
 function series(points: Metric["points"], max: number, count: number) {
-  const step = 600 / (count - 1);
+  const step = 600 / Math.max(1, count - 1);
   const y = (value: number) => 180 - (value / max) * 170;
   let line = "",
     area = "";
   points.forEach((value, i) => {
     if (value === null) return;
-    const x = step * i;
+    const x = count === 1 ? 300 : step * i;
     const previous = points[i - 1];
     const segment =
       previous == null
@@ -50,7 +50,7 @@ function series(points: Metric["points"], max: number, count: number) {
     if (points[i + 1] == null) {
       let first = i;
       while (first > 0 && points[first - 1] != null) first--;
-      area += `L${x},180 H${first * step} Z`;
+      area += `L${x},180 H${count === 1 ? 300 : first * step} Z`;
       if (first === i) line += "h.01";
     }
   });
@@ -164,7 +164,7 @@ export function Trend({
       overview={view === "overview"}
     />
   );
-  if (view === "overview") return chart;
+  if (view === "overview" || data.metrics.length === 1) return chart;
   return (
     <div className="charts">
       {chart}
@@ -191,7 +191,7 @@ function DailyChart({
   const count = Math.max(days.length, prior.length);
   const max = Math.max(1, ...[...m.points, ...m.prior].map((n) => n ?? 0));
   const scale = max > 100 ? Math.ceil(max / 400) * 400 : Math.ceil(max);
-  const barWidth = Math.min(28, (600 / (count - 1)) * 0.7);
+  const barWidth = Math.min(28, (600 / Math.max(1, count - 1)) * 0.7);
   const current = series(m.points, scale, count);
   const previous = series(m.prior, scale, count);
   return (
@@ -220,17 +220,19 @@ function DailyChart({
           </div>
         )}
         <div className="chartActions">
-          <select
-            aria-label="Trend metric"
-            value={index}
-            onChange={(e) => set(+e.target.value)}
-          >
-            {data.metrics.map((m, i) => (
-              <option value={i} key={m.key}>
-                {m.title}
-              </option>
-            ))}
-          </select>
+          {data.metrics.length > 1 && (
+            <select
+              aria-label="Trend metric"
+              value={index}
+              onChange={(e) => set(+e.target.value)}
+            >
+              {data.metrics.map((m, i) => (
+                <option value={i} key={m.key}>
+                  {m.title}
+                </option>
+              ))}
+            </select>
+          )}
           {!overview && !table && (
             <button
               aria-label={bars ? "Show lines" : "Show bars"}
@@ -251,8 +253,12 @@ function DailyChart({
       <div className="legend">
         <span />
         {t("currentPeriod")}
-        <span />
-        {t("previousPeriod")}
+        {prior.length > 0 && (
+          <>
+            <span />
+            {t("previousPeriod")}
+          </>
+        )}
       </div>
       {table ? (
         <div
@@ -333,7 +339,10 @@ function DailyChart({
                   value === null ? null : (
                     <rect
                       key={i}
-                      x={(i * 600) / (count - 1) - barWidth / 2}
+                      x={
+                        (count === 1 ? 300 : (i * 600) / (count - 1)) -
+                        barWidth / 2
+                      }
                       y={180 - (value / scale) * 170}
                       width={barWidth}
                       height={(value / scale) * 170}
@@ -378,7 +387,9 @@ function DailyChart({
             {hover !== null && (
               <div
                 className="crosshair"
-                style={{ left: (hover / (count - 1)) * 100 + "%" }}
+                style={{
+                  left: (count === 1 ? 0.5 : hover / (count - 1)) * 100 + "%",
+                }}
               >
                 {[m.points[hover], m.prior[hover]].map((v, i) =>
                   v != null ? (
@@ -397,7 +408,7 @@ function DailyChart({
               <div
                 className="tooltip"
                 style={{
-                  left: (hover / (count - 1)) * 100 + "%",
+                  left: (count === 1 ? 0.5 : hover / (count - 1)) * 100 + "%",
                   transform:
                     hover >= count / 2
                       ? "translateX(calc(-100% - 12px))"
@@ -422,7 +433,12 @@ function DailyChart({
           <figcaption>
             {days.map((d, i) =>
               i % Math.ceil(days.length / 6) === 0 ? (
-                <span key={d} style={{ left: (i / (count - 1)) * 100 + "%" }}>
+                <span
+                  key={d}
+                  style={{
+                    left: (count === 1 ? 0.5 : i / (count - 1)) * 100 + "%",
+                  }}
+                >
                   {label(d, false)}
                 </span>
               ) : null,

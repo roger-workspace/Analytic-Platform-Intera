@@ -2,6 +2,8 @@ import "@fontsource-variable/inter/index.css";
 import "./globals.css";
 import "./dashboard.css";
 import "./overview.css";
+import "@daypicker/react/style.css";
+import "./explore.css";
 export const metadata = {
   title: "INTERA | Marketing Intelligence Hub",
   robots: { index: false, follow: false },

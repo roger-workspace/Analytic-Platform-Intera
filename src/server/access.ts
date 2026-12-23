@@ -69,7 +69,8 @@ export async function authorized<T>(
   }
 }
 export async function querySummary(c: PoolClient, p: Period) {
-  const rows = (await c.query(metricQuery, [p.prior[0], p.end])).rows;
+  const rows = (await c.query(metricQuery, [p.prior[0] ?? p.start, p.end]))
+    .rows;
   const connections = (
     await c.query(
       "select source,enabled from connections where org='demo' order by source",

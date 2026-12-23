@@ -1,9 +1,17 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import ExcelJS from "exceljs";
-import { demoLabel, format, type Summary, displaySummary } from "./metrics";
+import {
+  demoLabel,
+  isProvisional,
+  format,
+  type Summary,
+  displaySummary,
+} from "./metrics";
 const clean = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
-const warnings = (s: Summary) =>
-  s.warnings.length ? ["Partial report", ...s.warnings] : ["Full coverage"];
+const warnings = (s: Summary) => [
+  s.warnings.every(isProvisional) ? "Full coverage" : "Partial report",
+  ...s.warnings,
+];
 const sections = (s: Summary) => [
   { title: "Landing pages · GA4 · sessions", rows: s.pages },
   { title: "Campaigns · Brevo · deliveries", rows: s.campaigns },

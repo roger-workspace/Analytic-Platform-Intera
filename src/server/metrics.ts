@@ -1,7 +1,7 @@
 import { t } from "../messages";
 import type { Row, Source } from "./connectors/demo";
-import { interval, period } from "./periods";
-export type Period = ReturnType<typeof period>;
+import { label, interval, period, demoRange } from "./periods";
+export type Period = ReturnType<typeof period | typeof demoRange>;
 type Value = number | null;
 export const demoLabel = t("demo");
 export const format = (n: Value, rate = false) =>
@@ -22,6 +22,8 @@ export function change(
     rate || !previous
       ? current - previous
       : ((current - previous) * 100) / previous;
+  if (!legacy && Math.abs(n) < (rate ? 0.005 : 0.05))
+    return rate ? "0 pp" : previous ? "0 %" : "0";
   return (
     (n > 0 ? "+" : "") +
     n.toLocaleString(legacy ? "es-ES" : "en-GB", {
@@ -51,7 +53,9 @@ export function summarizeWithDaily(
 ) {
   const selected = rows.filter(
     (r) =>
-      r.day >= p.prior[0] && r.day <= p.end && !disabled.includes(r.source),
+      r.day >= (p.prior[0] ?? p.start) &&
+      r.day <= p.end &&
+      !disabled.includes(r.source),
   );
   const index = new Map(
     selected.map((r) => [[r.day, r.metric, r.dimension].join("|"), r]),
@@ -95,6 +99,7 @@ export function summarizeWithDaily(
     );
     const provisional = records.filter((r) => r.provisional);
     const coverage = (days: string[]) => {
+      if (!days.length) return "N/A";
       const available = new Set(
         records
           .filter(
@@ -219,6 +224,9 @@ const units = {
   impressions: "impressions",
   delivered: "deliveries",
 };
+export function isProvisional(warning: string) {
+  return warning.includes(" data is provisional from ");
+}
 export function displaySummary(s: Summary): Summary {
   const breakdown = (rows: Summary["pages"]) =>
     rows.map((r) => ({
@@ -241,7 +249,10 @@ export function displaySummary(s: Summary): Summary {
       w
         .replace(" sin datos el ", " missing data on ")
         .replace(" sin conectar", " disconnected")
-        .replace(" provisional desde ", " provisional from "),
+        .replace(
+          / provisional desde (\d{4}-\d{2}-\d{2})$/,
+          (_, day: string) => " data is provisional from " + label(day),
+        ),
     ),
     pages: breakdown(s.pages),
     channels: breakdown(s.channels),

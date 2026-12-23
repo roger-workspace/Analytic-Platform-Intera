@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { period, defaultPeriod } from "../src/server/periods";
+import {
+  period,
+  defaultPeriod,
+  last,
+  presetStart,
+  selectedPeriod,
+} from "../src/server/periods";
 import {
   change,
   ctr,
@@ -86,4 +92,38 @@ it("los gráficos diarios coinciden con el desglose y excluyen fuentes desactiva
   expect(
     summarizeWithDaily(defaultPeriod, rows, ["GA4", "Brevo"]).daily,
   ).toEqual({ channels: [], pages: [], campaigns: [] });
+});
+
+describe("demo date selection", () => {
+  it("caps unfinished December and compares like-for-like without changing older snapshots", () => {
+    const p = selectedPeriod("month-2026-12-01")!;
+    expect(p.end).toBe(last);
+    expect([p.prior[0], p.prior.at(-1)]).toEqual(["2026-11-01", "2026-11-20"]);
+    expect(selectedPeriod(p.key)).toEqual(p);
+    const summary = summarize(p, rows);
+    expect(summary.warnings).toEqual([
+      "Search Console provisional desde 2026-12-18",
+    ]);
+    expect(summary.metrics.every((m) => m.coverage === "20/20")).toBe(true);
+  });
+  it.each([7, 15, "month", 365] as const)(
+    "uses the last available day for %s",
+    (n) => {
+      const p = selectedPeriod("range-" + presetStart(n) + "-" + last)!;
+      expect(p.days.length).toBe(n === "month" ? 30 : n);
+      expect(p.days.at(-1)).toBe(last);
+      if (n === 365) {
+        expect(p.prior).toEqual([]);
+        expect(summarize(p, rows).metrics[0].previous).toBeNull();
+      }
+    },
+  );
+  it("validates the range and canonicalizes existing weeks", () => {
+    expect(selectedPeriod("range-2026-11-09-2026-11-15")?.key).toBe(
+      "week-2026-11-09",
+    );
+    expect(selectedPeriod("range-2026-02-29-2026-03-03")).toBeUndefined();
+    expect(selectedPeriod("range-2026-12-20-2026-12-31")).toBeUndefined();
+    expect(selectedPeriod("range-2026-12-11-2026-12-10")).toBeUndefined();
+  });
 });

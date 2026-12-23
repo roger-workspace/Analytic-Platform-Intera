@@ -84,7 +84,11 @@ export function Detail({
                     {row.delta}
                   </span>
                 </div>
-                <div className="barlets" aria-hidden="true">
+                <div
+                  className="barlets"
+                  style={{ gap: values.length > 70 ? 0 : undefined }}
+                  aria-hidden="true"
+                >
                   {values.map((v, k) => (
                     <i
                       key={k}

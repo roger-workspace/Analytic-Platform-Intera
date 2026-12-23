@@ -1,71 +1,13 @@
 "use client";
 import { t } from "../messages";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import {
-  CalendarDays,
   ChevronDown,
   Download,
   FileText,
   FileSpreadsheet,
   X,
 } from "lucide-react";
-import { choices, interval } from "@/server/periods";
-import type { Period } from "@/server/metrics";
-export function Dates({ period, view }: { period: Period; view: string }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [kind, set] = useState(period.kind);
-  const options = choices.filter((p) => p.kind === kind);
-  return (
-    <>
-      <button className="secondary" onClick={() => dialog.current?.showModal()}>
-        <CalendarDays size={17} />
-        {interval(period.days)}
-        <ChevronDown size={15} />
-      </button>
-      <dialog ref={dialog} aria-labelledby="dateTitle">
-        <form method="get">
-          <div className="flex items-center justify-between">
-            <h2 id="dateTitle">{t("selectPeriod")}</h2>
-            <button
-              type="button"
-              aria-label={t("close")}
-              onClick={() => dialog.current?.close()}
-            >
-              <X size={20} />
-            </button>
-          </div>
-          <input type="hidden" name="view" value={view} />
-          <div className="switcher">
-            {(["week", "month"] as const).map((k) => (
-              <button
-                type="button"
-                key={k}
-                onClick={() => set(k)}
-                aria-pressed={kind === k}
-              >
-                {k === "week" ? t("week") : t("month")}
-              </button>
-            ))}
-          </div>
-          <label htmlFor="period">{t("period")}</label>
-          <select
-            name="period"
-            id="period"
-            key={kind}
-            defaultValue={period.kind === kind ? period.key : options[0].key}
-          >
-            {options.map((p) => (
-              <option key={p.key} value={p.key}>
-                {interval(p.days)}
-              </option>
-            ))}
-          </select>
-          <button className="primary w-full mt-5">{t("apply")}</button>
-        </form>
-      </dialog>
-    </>
-  );
-}
 export function Export({ links }: { links: string[] }) {
   const ref = useRef<HTMLDialogElement>(null);
   return (

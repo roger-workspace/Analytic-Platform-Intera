@@ -45,10 +45,10 @@ const marks: Record<string, string> = {
   YouTube: "youtube.png",
   "Google Ads": "ads.png",
 };
-function ProviderMark({ name }: { name: string }) {
+export function ProviderMark({ name }: { name: string }) {
   const src = marks[name];
   return (
-    <span className="providerMark">
+    <span className="providerMark" aria-hidden="true">
       {src ? (
         <Image
           alt=""

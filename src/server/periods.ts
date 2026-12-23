@@ -55,10 +55,64 @@ export function label(day: string, year = true, locale = "en-GB") {
     .replaceAll(" de ", " ");
 }
 export const interval = (days: string[], legacy = false) =>
-  label(
-    days[0],
-    days[0].slice(0, 4) !== days.at(-1)!.slice(0, 4),
-    legacy ? "es-ES" : "en-GB",
-  ) +
-  (legacy ? " al " : " to ") +
-  label(days.at(-1)!, true, legacy ? "es-ES" : "en-GB");
+  !days.length
+    ? legacy
+      ? "N/D"
+      : "N/A"
+    : label(
+        days[0],
+        days[0].slice(0, 4) !== days.at(-1)!.slice(0, 4),
+        legacy ? "es-ES" : "en-GB",
+      ) +
+      (legacy ? " al " : " to ") +
+      label(days.at(-1)!, true, legacy ? "es-ES" : "en-GB");
+
+// Demo boundaries belong to the sample dataset, never to the live adapters.
+export const demoChoices = choices.map((p) =>
+  p.end > last ? demoRange(p.start, last) : p,
+);
+export function demoRange(start: string, end: string) {
+  const days = range(start, end);
+  const month = period("month", start);
+  const monthToDate = start === month.start && end === last && end < month.end;
+  const previous = monthToDate
+    ? month.prior.slice(0, days.length)
+    : range(shift(start, -days.length), shift(start, -1));
+  return {
+    kind: "range" as const,
+    key: "range-" + start + "-" + end,
+    start,
+    end,
+    days,
+    prior: previous[0] < first ? [] : previous,
+  };
+}
+export function selectedPeriod(key: unknown) {
+  if (typeof key !== "string") return;
+  const index = choices.findIndex((p) => p.key === key);
+  if (index >= 0) return demoChoices[index];
+  const match = /^range-(\d{4}-\d{2}-\d{2})-(\d{4}-\d{2}-\d{2})$/.exec(key);
+  if (!match) return;
+  const [, start, end] = match;
+  if (
+    start < first ||
+    end > last ||
+    start > end ||
+    ![start, end].every(
+      (day) => Number.isFinite(date(day).getTime()) && iso(date(day)) === day,
+    )
+  )
+    return;
+  return (
+    demoChoices.find((p) => p.start === start && p.end === end) ??
+    demoRange(start, end)
+  );
+}
+export function presetStart(length: 7 | 15 | "month" | 365) {
+  if (length !== "month") return shift(last, 1 - length);
+  const previous = period("month", last).prior;
+  return shift(
+    previous[Math.min(date(last).getUTCDate(), previous.length) - 1],
+    1,
+  );
+}

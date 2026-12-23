@@ -111,9 +111,11 @@ test("generación y periodo parcial", async ({ page }) => {
   await page.getByRole("link", { name: "Reports" }).click();
   await page.getByRole("button", { name: /1 Nov to/ }).click();
   await page.getByRole("button", { name: "Month", exact: true }).click();
-  await page.locator("#period").selectOption("month-2026-12-01");
+  await page.locator("#period").selectOption("range-2026-12-01-2026-12-20");
   await page.getByText("Apply").click();
-  await expect(page.locator(".warning")).toContainText("provisional");
+  await expect(page.locator(".dataNote")).toContainText("provisional");
+  await expect(page.locator(".warning")).toHaveCount(0);
+  await expect(page.locator(".dateTrigger")).toHaveText("1 Dec to 20 Dec 2026");
   await page.getByText("Generate report").click();
   await expect(page.getByText("Report generated.")).toBeVisible();
 });
@@ -251,6 +253,11 @@ test("alta manual, CSV y eliminación en móvil", async ({ page }) => {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await page.goto("/?view=linkedin&period=month-2026-12-01");
+  await expect(
+    page.locator(".csvPanel").filter({ hasText: name }),
+  ).toContainText("123");
+  await page.getByText("Manage integrations").click();
   await item.getByText("Delete", { exact: true }).click();
   await modal.getByText("Confirm deletion").click();
   await expect(item).toHaveCount(0);
@@ -262,7 +269,23 @@ test("navegación adaptable, movimiento reducido y logotipos", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 2390, height: 1250 });
   await login(page, "admin");
-  await expect(page.getByRole("navigation").getByRole("link")).toHaveCount(5);
+  const navigation = page.getByRole("navigation", { name: "Main" });
+  for (const name of [
+    "Overview",
+    "Channels",
+    "Reports",
+    "Google Analytics",
+    "Search Console",
+    "LinkedIn",
+    "YouTube",
+    "Brevo",
+    "Integrations",
+    "Administration",
+  ]) {
+    await expect(
+      navigation.getByRole("link", { name, exact: true }),
+    ).toBeVisible();
+  }
   await expect(page.locator(".kpi").first()).toHaveCSS(
     "animation-name",
     "none",
@@ -492,6 +515,13 @@ test("alta de API, sustitución y borrado sin sincronizar", async ({ page }) => 
   await url.fill(target);
   await modal.getByText("Save API").click();
   await expect(item).toContainText("Unverified");
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name, exact: true }).click();
+  await expect(page.locator("h1")).toHaveText(name);
+  await expect(page.locator(".platformEmpty")).toContainText(
+    "API configuration saved",
+  );
+  await page.getByText("Manage integrations").click();
   await page.reload();
   await expect(item).toContainText(target);
   expect((await page.content()).includes(credential)).toBe(false);
@@ -503,6 +533,7 @@ test("alta de API, sustitución y borrado sin sincronizar", async ({ page }) => 
   await item.getByText("Delete", { exact: true }).click();
   await modal.getByText("Confirm deletion").click();
   await expect(item).toHaveCount(0);
+  await expect(page.locator("nav a").filter({ hasText: name })).toHaveCount(0);
   await page.getByRole("button", { name: "Add integration" }).click();
   await modal.getByText("API", { exact: true }).click();
   await modal.getByText("Continue").click();
@@ -519,4 +550,64 @@ test("alta de API, sustitución y borrado sin sincronizar", async ({ page }) => 
   await expect(item).toHaveCount(0);
   expect(await demo.innerText()).toBe(previous);
   expect(external).toEqual([]);
+});
+
+test("calendar ranges, source navigation and demo boundaries", async ({
+  page,
+}) => {
+  await login(page, "admin");
+  const calendar = page.locator("#datePicker");
+  const trigger = page.locator(".dateTrigger");
+  await trigger.click();
+  await expect(calendar).toBeVisible();
+  await page.screenshot({ path: "test-results/date-picker.png" });
+  const scan = await new AxeBuilder({ page }).include("#datePicker").analyze();
+  expect(scan.violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
+  await calendar.getByText("15 days", { exact: true }).click();
+  await expect(
+    calendar.locator('[data-day="2026-12-21"] button'),
+  ).toBeDisabled();
+  await calendar.getByText("Apply").click();
+  await expect(trigger).toHaveText("6 Dec to 20 Dec 2026");
+  await expect(page.locator(".warning")).toHaveCount(0);
+  await page.getByRole("link", { name: "Google Analytics" }).click();
+  await expect(page.locator("h1")).toHaveText("Google Analytics");
+  await expect(trigger).toHaveText("6 Dec to 20 Dec 2026");
+  await expect(page.locator(".trend h2")).toHaveText("Sessions");
+  await expect(page.locator(".dataNote")).toHaveCount(0);
+  await page.getByRole("link", { name: "Search Console" }).click();
+  await expect(page.locator(".dataNote")).toContainText("provisional");
+  await expect(page.locator(".kpi")).toHaveCount(2);
+  await expect(page.locator(".navLinks [aria-current=page]")).toHaveText(
+    "Search Console",
+  );
+  await expect(page.locator(".navLinks")).toBeVisible();
+  await page.screenshot({ path: "test-results/search-platform.png" });
+  await page.getByRole("link", { name: "Brevo" }).click();
+  await expect(page.locator(".trend h2")).toHaveText("Delivered emails");
+  await expect(page.locator(".breakdown")).toContainText("Email campaigns");
+  await page.getByRole("link", { name: "YouTube" }).click();
+  await expect(page.locator(".platformEmpty")).toContainText("No data yet");
+  await page.getByRole("link", { name: "Overview" }).click();
+  await page.setViewportSize({ width: 320, height: 740 });
+  await trigger.click();
+  await page.screenshot({ path: "test-results/date-mobile.png" });
+  expect(
+    await calendar.evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+  await calendar.locator('[data-day="2026-12-02"] button').click();
+  await expect(calendar.getByText("Apply")).toBeDisabled();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await calendar.getByText("Apply").click();
+  await expect(trigger).toHaveText("2 Dec to 3 Dec 2026");
+  await trigger.click();
+  await calendar.getByText("365 days", { exact: true }).click();
+  await calendar.getByText("Apply").click();
+  await expect(trigger).toContainText("21 Dec 2025 to 20 Dec 2026");
+  await expect(page.locator(".warning")).toContainText("2026-09-10");
+  await expect(page.locator(".warning")).not.toContainText("2025");
+  await expect(page.locator(".heading")).toContainText(
+    "Previous period outside demo history",
+  );
 });

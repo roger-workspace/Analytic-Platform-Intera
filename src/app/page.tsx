@@ -1,6 +1,11 @@
 import { liveAccess, management } from "./integraciones/access";
 import { LegalFooter } from "@/components/LegalFooter";
 import { Detail } from "@/components/Detail";
+import {
+  PlatformNav,
+  PlatformView,
+  platformList,
+} from "@/components/Platforms";
 import { Navigation } from "@/components/Navigation";
 import { Integrations, AddIntegration } from "@/components/Integrations";
 import type { Integration } from "@/manual";
@@ -20,15 +25,17 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { authorized, querySummary, signature, roles } from "@/server/access";
-import { choices, defaultPeriod } from "@/server/periods";
+import { selectedPeriod, defaultPeriod } from "@/server/periods";
 import {
   format,
   type Summary,
   displaySummary,
+  isProvisional,
   originalSnapshot,
 } from "@/server/metrics";
 import { Brand, Demo } from "@/components/Brand";
-import { Dates, Export } from "@/components/Controls";
+import { Dates } from "@/components/Dates";
+import { Export } from "@/components/Controls";
 import { Trend, Channels, ChannelRing, Indicators } from "@/components/Charts";
 import { signOut } from "./actions";
 const nav = [
@@ -97,7 +104,7 @@ export default async function Home({
   searchParams: Promise<Record<string, string>>;
 }) {
   const params = await searchParams;
-  const period = choices.find((p) => p.key === params.period) ?? defaultPeriod;
+  const period = selectedPeriod(params.period) ?? defaultPeriod;
   const result = await authorized(async (c, user) => {
     const { summary, connections, daily } = await querySummary(c, period);
     const report = (
@@ -125,14 +132,20 @@ export default async function Home({
     const managing = params.view === "integrations" && user.role === "admin";
     const live = await liveAccess(c, user.role);
     const managed = managing && live ? await management(c) : null;
-    const apis = managing ? await listApis(c) : null;
-    const manual = managing
-      ? (
-          await c.query<Integration>(
-            "select id,name,provider,readings from manual_integrations where org='demo' order by updated_at desc",
-          )
-        ).rows
-      : [];
+    const apis = user.role === "admin" ? await listApis(c) : null;
+    const includeReadings =
+      managing ||
+      (typeof params.view === "string" &&
+        !nav.some(([key]) => key === params.view));
+    const manual =
+      user.role === "admin"
+        ? (
+            await c.query<Integration>(
+              "select id,name,provider,case when $1 then readings else '[]'::jsonb end as readings from manual_integrations where org='demo' order by updated_at desc,id",
+              [includeReadings],
+            )
+          ).rows
+        : [];
     return {
       summary: displaySummary(summary),
       connections,
@@ -150,8 +163,19 @@ export default async function Home({
   if (!result) redirect("/acceso");
   const { summary: s, role, links, connections } = result;
   const items = nav.filter((n) => n[0] !== "admin" || role === "admin");
-  const [view, title] = items.find((n) => n[0] === params.view) ?? nav[0];
-  const dated = ["overview", "reports", "channels"].includes(view);
+  const platforms = platformList(result.manual, result.apis?.items ?? []);
+  const platform = platforms.find((p) => p.id === params.view);
+  const [view, title] = platform
+    ? [platform.id, platform.name]
+    : (items.find((n) => n[0] === params.view) ?? nav[0]);
+  const warnings = s.warnings.filter(
+    (w) =>
+      !platform || (platform.source && w.startsWith(platform.source + " ")),
+  );
+  const provisional = warnings.filter(isProvisional);
+  const missing = warnings.filter((w) => !isProvisional(w));
+  const dated =
+    !!platform || ["overview", "reports", "channels"].includes(view);
 
   const pages = (
     <Breakdown title={t("pages")} unit={t("sessions")} rows={s.pages} />
@@ -175,7 +199,14 @@ export default async function Home({
             {items.map(([id, text, Icon]) => (
               <div key={id}>
                 {id === "integrations" && (
-                  <span className="groupName">Manage</span>
+                  <>
+                    <PlatformNav
+                      items={platforms}
+                      view={view}
+                      period={period.key}
+                    />
+                    <span className="groupName">Manage</span>
+                  </>
                 )}
                 <a
                   title={text}
@@ -245,27 +276,43 @@ export default async function Home({
             {dated && (
               <p>
                 <ArrowLeftRight size={14} />
-                Compared with {s.comparison}
+                {period.prior.length
+                  ? "Compared with " + s.comparison
+                  : "Previous period outside demo history"}
               </p>
             )}
           </div>
-          {result.apis && (
+          {view === "integrations" && result.apis && (
             <AddIntegration availability={result.apis.availability} />
           )}
           {dated && (
             <div className="tools">
               <Dates period={period} view={view} />
-              <Export links={links} />
+              {!platform && <Export links={links} />}
             </div>
           )}
         </div>
-        {dated && s.warnings.length > 0 && (
+        {dated && provisional.length > 0 && (
+          <p className="dataNote">{provisional.join(" · ")}</p>
+        )}
+        {dated && missing.length > 0 && (
           <div className="warning">
             <TriangleAlert size={18} />
-            Partial report · {s.warnings.join(" · ")}
+            Partial report · {missing.join(" · ")}
           </div>
         )}
 
+        {platform && (
+          <PlatformView
+            item={platform}
+            data={s}
+            manual={result.manual}
+            pages={pages}
+            campaigns={campaigns}
+            admin={role === "admin"}
+            live={result.live}
+          />
+        )}
         {view === "overview" && (
           <>
             <Indicators metrics={s.metrics.slice(0, 4)} />
@@ -305,8 +352,12 @@ export default async function Home({
         {view === "reports" && (
           <section className="panel">
             <h2>
-              {period.kind === "week" ? "Weekly report" : "Monthly report"} ·{" "}
-              {s.dates}
+              {period.kind === "week"
+                ? "Weekly report"
+                : period.kind === "month"
+                  ? "Monthly report"
+                  : "Date range report"}{" "}
+              · {s.dates}
             </h2>
             <p className="my-4" role="status">
               {links.length

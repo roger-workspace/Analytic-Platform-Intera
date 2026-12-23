@@ -1,12 +1,12 @@
 import { authorized, sameOrigin, querySummary, audit } from "@/server/access";
-import { choices } from "@/server/periods";
+import { selectedPeriod } from "@/server/periods";
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return new Response(null, { status: 403 });
   const data = await req.formData();
   return (
     (await authorized(async (c, user) => {
       if (user.role === "reader") return new Response(null, { status: 403 });
-      const p = choices.find((p) => p.key === data.get("period"));
+      const p = selectedPeriod(data.get("period"));
       if (!p) return new Response(null, { status: 400 });
       const { summary } = await querySummary(c, p);
       const { rows } = await c.query(

@@ -1,6 +1,6 @@
 # INTERA Marketing Intelligence Hub
 
-Primer hito local para el equipo de Marketing. El panel compara semanas completas de lunes a domingo y meses naturales, con fechas de calendario de Madrid. La única modalidad habilitada es **Datos de demostración**. No requiere cuentas de marketing, proveedores de IA, Docker ni servicios de pago.
+Primer hito local para el equipo de Marketing. El panel compara intervalos personalizados, semanas de lunes a domingo y meses naturales, con fechas de calendario de Madrid. La única modalidad habilitada es **Datos de demostración**. No requiere cuentas de marketing, proveedores de IA, Docker ni servicios de pago.
 
 ## Arranque
 
@@ -30,7 +30,7 @@ Abre [el panel local](http://127.0.0.1:3000). En arranques posteriores basta con
 ## Probar el panel
 
 1. Abre `.local/access.txt` en un editor local. Cada línea contiene el correo de una cuenta de prueba y su contraseña generada. `admin@intera.test` puede gestionar las conexiones simuladas y generar informes. `reader@intera.test` puede consultar y descargar los informes publicados. El alta pública está cerrada. La carga inicial da de alta ambas invitaciones ya confirmadas mediante la API de administración.
-2. En **Overview**, pulsa el intervalo de fechas, elige **Week** o **Month** y pulsa **Apply**. Noviembre de 2026 es el mes predeterminado. Abre la información de cada tarjeta para consultar fuente, actualización, cobertura y valor anterior. El botón de tabla junto al selector del gráfico muestra los valores diarios.
+2. En **Overview**, abre el calendario, elige dos fechas o un acceso rápido de **7 days**, **15 days**, **1 month** o **365 days** y pulsa **Apply**. Los accesos rápidos terminan el último día disponible. También puedes elegir **Week** o **Month** para consultar periodos del calendario. Noviembre de 2026 es el mes predeterminado. Abre la información de cada tarjeta para consultar fuente, actualización, cobertura y valor anterior. El botón de tabla junto al selector del gráfico muestra los valores diarios.
 3. En **Export**, descarga el PDF y el Excel. Los enlaces duran 15 minutos, dependen de la sesión y dejan de funcionar al regenerar el informe. Actualiza la página para renovarlos. Los archivos se generan en memoria con una copia de los datos autorizada para la organización. La descarga solo se ofrece si la copia coincide con la consulta actual.
 4. En **Integrations**, Administración puede desconectar una fuente de ejemplo. Las demás siguen visibles. Si los resultados cambian, genera el nuevo informe en **Reports** con una cuenta autorizada. Vuelve a conectar la fuente para recuperar el resumen completo.
 5. Cierra sesión con el icono de salida. Para recuperar la contraseña solicita un código en Acceso y consulta `.local/recovery.txt`. El buzón guarda solo el último código recibido, sin enviar correo externo. Tras el cambio, usa la contraseña nueva. El archivo de acceso contiene únicamente las contraseñas iniciales.
@@ -39,7 +39,7 @@ Las sesiones duran una hora y requieren un nuevo acceso al expirar. Antes de lee
 
 ## Datos y restauración
 
-Los adaptadores reproducibles en `src/server/connectors/demo.ts` cubren del 1 de diciembre de 2025 al 20 de diciembre de 2026. La serie de diciembre de 2025 sirve de comparación. Las fechas se manejan como días civiles. El 4 de marzo hay cero impresiones y el CTR es N/A. El 10 de septiembre faltan datos de Search Console. Diciembre de 2026 es parcial y contiene datos provisionales desde el día 18. Las entregas de Brevo son actividad diaria simulada.
+Los adaptadores reproducibles en `src/server/connectors/demo.ts` cubren del 1 de diciembre de 2025 al 20 de diciembre de 2026. La serie de diciembre de 2025 sirve de comparación. Las fechas se manejan como días civiles. El 4 de marzo hay cero impresiones y el CTR es N/A. El 10 de septiembre faltan datos de Search Console. Diciembre muestra del 1 al 20 y compara los mismos días de noviembre. Los datos provisionales de Search Console desde el 18 aparecen en una nota. Si el periodo anterior empieza antes del histórico disponible, la comparación queda sin valor. Los intervalos nuevos requieren generar su propio informe en **Reports**. Las entregas de Brevo son actividad diaria simulada.
 
 Con los servicios iniciados, `npm run seed` restaura las contraseñas iniciales de las dos cuentas de prueba, sus roles, las conexiones, las métricas y los informes. La auditoría permanece. Si cambias de versión del esquema, reinicia primero `npm run demo`. Para reconstruir desde cero, detén los procesos y mueve juntos `.local` y `.env.local` a una ubicación privada fuera del proyecto antes de repetir el arranque inicial. Se generarán nuevas credenciales.
 
@@ -63,6 +63,10 @@ Las pruebas del navegador regeneran el informe de diciembre y usan el buzón loc
 La aplicación está en inglés, con i18next y los textos compartidos en `src/messages.ts`. Un administrador local puede abrir **Live data** para ver el [panel independiente](http://127.0.0.1:3000/integraciones). La demo funciona sin cuentas externas. Se conservan las configuraciones de prueba, las importaciones y los informes existentes.
 
 GA4, Search Console y Brevo tienen adaptadores de lectura, carga inicial de 90 días, sincronización diaria, controles de autorización, comparativas y descargas. Todo acceso real queda desactivado por defecto. Consulta la [guía de activación](docs/integraciones.md) antes de preparar otro entorno. Supabase Cron comprueba la cola cada 15 minutos. La función de Vercel solo recibe trabajo cuando hay fuentes autorizadas con cargas pendientes o se solicita una prueba técnica.
+
+## Secciones por plataforma
+
+**Platforms** conserva el intervalo elegido al cambiar de sección. Google Analytics, Search Console y Brevo muestran sus propias métricas de demostración. LinkedIn y YouTube admiten datos de ejemplo por CSV. El administrador ve también las nuevas plataformas de las importaciones y las APIs personalizadas guardadas. Crear una sección no activa un conector externo. Los datos de **Live data** permanecen separados.
 
 ## Integraciones manuales
 
