@@ -300,7 +300,7 @@ dialog button[aria-label] {
   border-radius: 30px;
 }
 .workspace .panel {
-  border-radius: 10px;
+  border-radius: var(--panel-radius-small);
   padding: var(--pad);
   background: var(--surface);
 }
@@ -450,7 +450,7 @@ dialog button[aria-label] {
   padding: var(--pad);
 }
 .detailCard {
-  border-radius: 10px;
+  border-radius: var(--panel-radius-small);
   border: 1px solid var(--line);
   padding: 16px;
   min-width: 0;

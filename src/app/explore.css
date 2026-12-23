@@ -2,7 +2,7 @@
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: var(--panel-radius-compact);
   padding: 0;
   font-size: 13px;
   inline-size: min(475px, 96vw);

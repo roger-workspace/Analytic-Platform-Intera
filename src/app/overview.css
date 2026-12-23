@@ -41,7 +41,7 @@
   margin: 0;
 }
 .overview .panel {
-  border-radius: 23px;
+  border-radius: var(--panel-radius);
   padding: clamp(15px, 2cqi, 25px);
 }
 .overview .panel h2 {
@@ -186,7 +186,7 @@
 }
 @container overview (max-width: 539px) {
   .overview .panel {
-    border-radius: 18px;
+    border-radius: var(--panel-radius-compact);
   }
   .overview .kpi {
     padding: 11px;

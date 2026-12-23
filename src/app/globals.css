@@ -1,6 +1,9 @@
 @import "tailwindcss";
 :root {
   color-scheme: light dark;
+  --panel-radius: 16px;
+  --panel-radius-compact: 12px;
+  --panel-radius-small: 8px;
   --cyan: #00d4ff;
   --ink: #131936;
   --blue: #333399;
@@ -209,7 +212,7 @@ h1 {
 .panel,
 dialog {
   background: var(--surface);
-  border-radius: 23px;
+  border-radius: var(--panel-radius);
   border: 1px solid var(--line);
   padding: 25px;
   box-shadow: var(--shadow);
