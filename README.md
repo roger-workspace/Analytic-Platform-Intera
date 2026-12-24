@@ -2,11 +2,17 @@
 
 La aplicación se abre en inglés y muestra el panel privado de cada usuario. Una cuenta nueva comienza vacía. Los datos de ejemplo solo están disponibles en las pruebas locales.
 
+## Conexión de Google Analytics 4
+
+Para usar dos propiedades y actualizar las sesiones con el navegador cerrado, configura [GA4 con acceso de lectura](docs/ga4.md). El conector toma prioridad sobre un token temporal de GA4 mientras haya propiedades autorizadas. **Integrations → Google Analytics 4** inicia el acceso a ambas en un único paso. El selector mantiene separadas las cifras de cada dominio en Overview, Google Analytics, Insights y Reports.
+
 ## Activación del panel privado
 
 Antes de publicar una actualización sobre una instalación con las migraciones 001 a 005, aplica [006_personal_dashboard.sql](supabase/migrations/006_personal_dashboard.sql) una sola vez en Supabase y registra `006_personal_dashboard.sql` en `public.applied_migrations(filename)` en la misma transacción. Crea dos tablas nuevas para las lecturas y las preferencias privadas. Conserva `API_INTEGRATIONS_KEY` en Vercel. No ejecutes `npm run online` en una instalación existente porque restablece datos y contraseñas de prueba. El servidor admite `DATA_MODE=live` y acepta el valor histórico de esta variable en instalaciones existentes.
 
 Antes de conectar cuentas externas, usa accesos individuales autorizados y renueva las credenciales de prueba o expuestas.
+
+Para las conexiones manuales con clave o token temporal, sigue estos pasos.
 
 1. Abre **Integrations → My API keys → Add API key**. Guarda una clave de Brevo o un token de acceso de Google con permisos de lectura. El servidor comprueba la credencial.
 2. En **Dashboard sources**, indica el identificador de propiedad de GA4 (zona Europe/Madrid) o la propiedad exacta de Search Console. Brevo identifica la cuenta automáticamente. Pulsa **Connect to dashboard**. Las demás claves del catálogo permiten consultar el resumen del servicio.

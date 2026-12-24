@@ -186,6 +186,7 @@ export async function readReport(db: ClientBase, p: Period) {
   };
 }
 export type Report = Awaited<ReturnType<typeof readReport>> & {
+  ga4Domain?: string;
   imports?: { name: string; readings: import("../../../manual").Reading[] }[];
 };
 export const display = (v: number | null, rate = false) => format(v, rate);

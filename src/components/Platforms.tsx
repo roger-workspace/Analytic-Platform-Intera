@@ -76,10 +76,12 @@ export function PlatformNav({
   items,
   view,
   period,
+  property,
 }: {
   items: Platform[];
   view: string;
   period: string;
+  property?: string;
 }) {
   return (
     <>
@@ -92,7 +94,13 @@ export function PlatformNav({
             className="platformLink"
             aria-label={item.name}
             title={item.name}
-            href={"/?view=" + encodeURIComponent(item.id) + "&period=" + period}
+            href={
+              "/?view=" +
+              encodeURIComponent(item.id) +
+              "&period=" +
+              period +
+              (property ? "&property=" + property : "")
+            }
             aria-current={item.id === view ? "page" : undefined}
           >
             <ProviderMark name={item.provider} />

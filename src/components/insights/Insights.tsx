@@ -40,9 +40,17 @@ type Props = {
   saved: Saved;
   role: string;
   builder?: boolean;
+  domain?: string;
   section?: "Goals" | "Alerts";
 };
-export function Insights({ data, saved, role, builder, section }: Props) {
+export function Insights({
+  data,
+  saved,
+  role,
+  builder,
+  section,
+  domain,
+}: Props) {
   const writable = role !== "reader";
   const [tab, go] = useState<Section>(
     builder && writable ? "Report builder" : (section ?? "Performance"),
@@ -214,7 +222,7 @@ export function Insights({ data, saved, role, builder, section }: Props) {
           filters={filters}
           apply={apply}
           mode={data.mode}
-          period={interval(data.days)}
+          period={(domain ? domain + " · " : "") + interval(data.days)}
           prior={interval(data.prior)}
           templates={settings.templates}
           busy={busy}

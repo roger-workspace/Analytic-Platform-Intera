@@ -1,3 +1,4 @@
+import { checkProperties } from "./check-ga4-ui.mjs";
 // Run after a local build with the local demo running. No production hooks or provider credentials.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -402,6 +403,7 @@ try {
   console.log(
     "Dashboard connection, refresh, isolation, exports and CSV passed.",
   );
+  await checkProperties(admin, reader, baseURL);
   for (const body of await Promise.all(checks)) assertSafe(body);
   console.log(
     "Personal key lifecycle, isolation, redaction and provider errors passed.",

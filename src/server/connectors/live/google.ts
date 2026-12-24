@@ -119,6 +119,7 @@ export function googleConnector(
           const data = await api(property, {
             dateRanges: [{ startDate: start, endDate: end }],
             dimensions: [{ name: "date" }],
+            keepEmptyRows: true,
             metrics: [{ name: "sessions" }],
             orderBys: [{ dimension: { dimensionName: "date" } }],
             offset: String(offset),

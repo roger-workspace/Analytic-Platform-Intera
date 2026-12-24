@@ -6,6 +6,8 @@ import {
   validate,
   type Provider,
   type Point,
+  type Connector,
+  type failures,
 } from "./connectors/live/model";
 import {
   insightRange,
@@ -23,6 +25,8 @@ import { t } from "../messages";
 export type Feed = {
   provider: Provider | "linkedin" | "youtube";
   account: string;
+  domain?: string;
+  issue?: keyof typeof failures | null;
   readings: Point[] | Reading[];
   revision: string;
   updated: string;
@@ -82,9 +86,9 @@ export function dashboardReport(
           success: f.updated,
           latest: f.updated,
           through: f.through,
-          status: "ok",
+          status: f.issue ? "error" : "ok",
           missing: null,
-          error: null,
+          error: f.issue ?? null,
         },
         f.readings as Point[],
         today,
@@ -103,6 +107,7 @@ export function dashboardReport(
   });
   return {
     imports,
+    ga4Domain: items.find((f) => f.provider === "ga4")?.domain,
     period,
     dates: interval(period.days),
     before: interval(period.prior),
@@ -130,7 +135,7 @@ export function chartSummary(report: Report): Summary {
         previous: r.prior.value,
         points: r.current.daily,
         prior: r.prior.daily,
-        delta: s.stale ? "N/A" : r.delta,
+        delta: s.stale || s.error ? "N/A" : r.delta,
         coverage: r.current.coverage + "/" + period.days.length,
         priorCoverage: r.prior.coverage + "/" + period.prior.length,
         updated: s.success ?? "N/A",
@@ -177,6 +182,15 @@ export async function pullMetrics(
       ? brevoConnector(account, token, request, wait)
       : googleConnector(provider, account, { accessToken: token }, request);
   if (provider !== "brevo") await connector.verify();
+  return collectMetrics(provider, account, connector, previous, now);
+}
+export async function collectMetrics(
+  provider: Provider,
+  account: string,
+  connector: Connector,
+  previous: Pick<Feed, "account" | "through" | "readings"> | undefined,
+  now: Date,
+) {
   const carry = previous?.account === account ? previous : undefined;
   const initial = plan(provider, now);
   const incremental = carry && plan(provider, now, carry.through);

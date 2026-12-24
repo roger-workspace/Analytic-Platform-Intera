@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   devIndicators: false,
-  logging: { incomingRequests: { ignore: [/api\/download/] } },
+  logging: {
+    incomingRequests: {
+      ignore: [/api\/download/, /api\/(ga4|live)\/callback/],
+    },
+  },
   poweredByHeader: false,
   serverExternalPackages: ["exceljs", "pg", "pdf-lib"],
   turbopack: { root: process.cwd() },

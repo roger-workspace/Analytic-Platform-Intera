@@ -1,3 +1,4 @@
+import { analyticsApp, syncGA4 } from "../../ga4";
 import pg from "pg";
 import { googleConnector } from "./google";
 import { brevoConnector } from "./brevo";
@@ -77,7 +78,20 @@ export async function runSync(ticket?: string) {
         return { probe: "ok" } as Record<string, string>;
       }
     }
-    return await synchronize(db, (source) => connector(source, !!ticket), now);
+    const app = analyticsApp();
+    const ga4 =
+      app &&
+      (
+        await db.query(
+          "select to_regclass('integration_setup.ga4_connections') is not null as enabled",
+        )
+      ).rows[0].enabled
+        ? await syncGA4(db, app)
+        : {};
+    return {
+      ...ga4,
+      ...(await synchronize(db, (source) => connector(source, !!ticket), now)),
+    };
   } finally {
     await db.end();
   }

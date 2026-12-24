@@ -10,7 +10,12 @@ export async function workbook(r: Report) {
     const spec = catalog[s.provider];
     const sheet = book.addWorksheet(spec.title);
     sheet.columns = [28, 26, 26, 22, 22].map((width) => ({ width }));
-    sheet.addRow(["INTERA", spec.title, spec.zone]);
+    sheet.addRow([
+      "INTERA",
+      spec.title,
+      spec.zone,
+      ...(s.provider === "ga4" && r.ga4Domain ? [r.ga4Domain] : []),
+    ]);
     sheet.addRow(["Period", r.dates, "Previous", r.before]);
     sheet.addRow([
       s.note,
@@ -81,7 +86,13 @@ export async function documentPDF(r: Report) {
   };
   for (const s of r.sources) {
     const spec = catalog[s.provider];
-    line(spec.title + "   ·   " + spec.zone, 14);
+    line(
+      spec.title +
+        "   ·   " +
+        spec.zone +
+        (s.provider === "ga4" && r.ga4Domain ? "   ·   " + r.ga4Domain : ""),
+      r.ga4Domain && s.provider === "ga4" ? 11 : 14,
+    );
     y -= 22;
     line(
       s.note +

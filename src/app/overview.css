@@ -420,3 +420,50 @@
     font-size: 14px;
   }
 }
+.gaSettings {
+  display: grid;
+  gap: 18px;
+}
+.gaSettings .feedCard {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.gaSettings summary {
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.gaSettings details p {
+  margin-block: 10px;
+}
+.gaSettings .gaView {
+  font-weight: 550;
+  color: var(--blue);
+  font-size: 13px;
+}
+.gaPicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  max-width: 100%;
+}
+.gaPicker a {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 550;
+  padding: 9px 12px;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+.gaPicker a[aria-current] {
+  background: var(--surface);
+  color: var(--blue);
+  box-shadow: 0 1px 3px #16255318;
+}
+.gaPicker a:hover {
+  text-decoration: underline;
+}

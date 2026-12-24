@@ -5,9 +5,11 @@ export function OverviewBrief({
   brief,
   period,
   writable,
+  property,
 }: {
   brief: Brief;
   period: string;
+  property?: string;
   writable: boolean;
 }) {
   const { headline, goals, alerts } = brief;
@@ -15,7 +17,11 @@ export function OverviewBrief({
     (g) => g.progress !== null && g.progress >= 100,
   ).length;
   const paused = goals.filter((g) => g.progress === null).length;
-  const url = "/?view=insights&period=" + period + "&section=";
+  const url =
+    "/?view=insights&period=" +
+    period +
+    (property ? "&property=" + property : "") +
+    "&section=";
   return (
     <section className="overviewBrief" aria-label="Period highlights">
       <p>{headline}</p>

@@ -18,3 +18,4 @@ playwright-report/
 *.key
 reports/
 credentials*
+client_secret*.json

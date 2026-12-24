@@ -1,3 +1,5 @@
+import { analyticsApp, ga4Properties, selectProperty } from "@/server/ga4";
+import { AnalyticsConnections } from "@/components/AnalyticsConnections";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -61,13 +63,23 @@ export async function PersonalWorkspace({
   const result = await authorized(async (db, user) => ({
     role: user.role,
     items: await feeds(db),
+    properties: await ga4Properties(db),
     keys: params.view === "integrations" ? await personalList(db) : null,
     settings: await insightSettings(db, "personal"),
     shared: await liveAccess(db, user.role),
   }));
   if (!result) redirect("/acceso");
   const { role, keys, shared, settings } = result;
-  const items = result.items ?? [];
+  const selection = selectProperty(
+    result.items ?? [],
+    result.properties,
+    params.property,
+  );
+  if (!selection) redirect("/?view=integrations&google=invalid");
+  const { items, selected: ga4 } = selection;
+  const googleReady = !!analyticsApp() && !!result.properties.length;
+  const suffix = ga4 ? "&property=" + ga4.property : "";
+  const automatic = !!ga4;
   const today = dayIn(new Date(), "Europe/Madrid");
   const report = dashboardReport(items, params.period);
   const period = report.period;
@@ -100,7 +112,8 @@ export async function PersonalWorkspace({
       ? ["integrations", "Integrations"]
       : (nav.find(([id]) => id === params.view) ?? nav[0]);
   const overview = view === "overview";
-  const navigate = (id: string) => "/?view=" + id + "&period=" + period.key;
+  const navigate = (id: string) =>
+    "/?view=" + id + "&period=" + period.key + suffix;
   const selected = platform
     ? report.sources.filter((s) => s.provider === platform.provider)
     : report.sources;
@@ -182,11 +195,12 @@ export async function PersonalWorkspace({
                 }))}
                 view={view}
                 period={period.key}
+                property={ga4?.property}
               />
             )}
             <span className="groupName">Manage</span>
             <Link
-              href="/?view=integrations"
+              href={"/?view=integrations" + suffix}
               aria-current={keys ? "page" : undefined}
               aria-label="Integrations"
               title="Integrations"
@@ -255,11 +269,54 @@ export async function PersonalWorkspace({
                   Report builder
                 </a>
               )}
-              <Dates period={period} view={view} live={{ today, latest }} />
+              {ga4 && (
+                <div
+                  role="group"
+                  aria-label="GA4 property"
+                  className="gaPicker"
+                >
+                  {selection.connected.map((p) => (
+                    <a
+                      key={p.property}
+                      aria-current={
+                        p.property === ga4.property ? "true" : undefined
+                      }
+                      href={
+                        "/?view=" +
+                        view +
+                        "&period=" +
+                        period.key +
+                        "&property=" +
+                        p.property +
+                        (params.builder === "1" ? "&builder=1" : "")
+                      }
+                    >
+                      {p.domain}
+                    </a>
+                  ))}
+                </div>
+              )}
+              <Dates
+                period={period}
+                view={view}
+                live={{ today, latest, property: ga4?.property }}
+              />
             </div>
           )}
         </div>
-        {!keys && <DailyRefresh sources={connected} />}
+        {!keys && (
+          <DailyRefresh
+            sources={connected.filter(
+              (s) => !automatic || s.provider !== "ga4",
+            )}
+          />
+        )}
+        {!keys && ga4?.issue && (
+          <p className="warning">
+            {ga4.domain} · Last sync failed. Previous readings are shown.{" "}
+            <Link href="/?view=integrations">Check connection</Link>
+          </p>
+        )}
         {!keys && params.period && params.period !== period.key && (
           <p className="hint">
             Invalid range. Showing the latest available period.
@@ -267,9 +324,33 @@ export async function PersonalWorkspace({
         )}
         {keys ? (
           <div className="integrations">
-            <PersonalKeys keys={keys} />
+            <AnalyticsConnections
+              properties={result.properties}
+              enabled={googleReady}
+              message={params.google}
+            />
+            <PersonalKeys
+              keys={
+                googleReady
+                  ? {
+                      ...keys,
+                      services: keys.services.filter(
+                        (s) =>
+                          s.id !== "ga4" ||
+                          keys.items.some((k) => k.service === "ga4"),
+                      ),
+                    }
+                  : keys
+              }
+            />
             {result.items ? (
-              <DashboardSources sources={sources} />
+              <DashboardSources
+                sources={sources.filter(
+                  (s) =>
+                    s.provider !== "ga4" ||
+                    (!automatic && (!googleReady || s.keyRevision)),
+                )}
+              />
             ) : (
               <p className="warning">
                 Dashboard storage is unavailable. Contact your administrator.
@@ -278,6 +359,7 @@ export async function PersonalWorkspace({
           </div>
         ) : view === "insights" ? (
           <Insights
+            domain={ga4?.domain}
             role={role}
             saved={settings}
             data={data}
@@ -296,6 +378,7 @@ export async function PersonalWorkspace({
             {ready && overview && (
               <>
                 <OverviewBrief
+                  property={ga4?.property}
                   brief={brief}
                   period={period.key}
                   writable={role !== "reader"}
@@ -336,6 +419,7 @@ export async function PersonalWorkspace({
                             action={
                               "/integraciones/exportar?scope=personal&period=" +
                               period.key +
+                              suffix +
                               "&format=" +
                               format
                             }

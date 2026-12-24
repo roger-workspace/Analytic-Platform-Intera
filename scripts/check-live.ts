@@ -1,3 +1,4 @@
+import { testGA4 } from "./check-ga4";
 import { saveFeed, feeds } from "../src/server/dashboard";
 // Integration check with a disposable PostgreSQL cluster. No external API or credentials.
 import {
@@ -120,8 +121,10 @@ try {
     "004_personal_keys",
     "005_insights",
     "006_personal_dashboard",
+    "007_ga4",
     "optional/001_live",
     "optional/002_managed",
+    "optional/004_ga4_scheduler",
   ])
     await db.query(
       readFileSync("supabase/migrations/" + migration + ".sql", "utf8"),
@@ -300,6 +303,7 @@ try {
   assert(await manage(db, brevo, "disconnect"));
   await db.query("delete from integration_setup.apis where provider='brevo'");
   assert.equal((await readReport(db, rangeToCheck)).sources.length, 1);
+  await testGA4(db, admin, second);
   console.log(
     "Live pipeline passed: 3 providers, 90 days, 450 points, daily totals, permissions, consent, manual sync and disconnect.",
   );

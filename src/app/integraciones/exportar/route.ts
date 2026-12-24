@@ -1,3 +1,4 @@
+import { ga4Properties, selectProperty } from "@/server/ga4";
 import type { Report } from "@/server/connectors/live/report";
 import { load, previewEnabled } from "../access";
 import { dashboardReport, feeds } from "@/server/dashboard";
@@ -18,7 +19,13 @@ export async function POST(req: Request) {
         if (user.role === "reader") return null;
         const items = await feeds(db);
         if (!items) return null;
-        const report = dashboardReport(items, params.get("period") ?? "");
+        const scope = selectProperty(
+          items,
+          await ga4Properties(db),
+          params.get("property") ?? undefined,
+        );
+        if (!scope || (scope.selected && !params.has("property"))) return null;
+        const report = dashboardReport(scope.items, params.get("period") ?? "");
         return report.period.key === params.get("period") ? report : null;
       })
     : await load(
@@ -41,6 +48,7 @@ export async function POST(req: Request) {
           : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "Content-Disposition":
         'attachment; filename="INTERA-live-' +
+        (report.ga4Domain ? report.ga4Domain + "-" : "") +
         report.period.key +
         "." +
         format +

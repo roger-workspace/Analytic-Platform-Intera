@@ -29,7 +29,7 @@ export function Dates({
 }: {
   period: Period;
   view: string;
-  live?: { today: string; latest: string };
+  live?: { today: string; latest: string; property?: string };
 }) {
   const first = live ? "2001-01-01" : sampleFirst;
   const last = live?.latest ?? sampleLast;
@@ -104,11 +104,19 @@ export function Dates({
             if (view !== "insights" || !selected) return;
             event.preventDefault();
             event.currentTarget.parentElement?.hidePopover();
-            router.push("/?view=insights&period=" + selected.key, {
-              scroll: false,
-            });
+            router.push(
+              "/?view=insights&period=" +
+                selected.key +
+                (live?.property ? "&property=" + live.property : ""),
+              {
+                scroll: false,
+              },
+            );
           }}
         >
+          {live?.property && (
+            <input type="hidden" name="property" value={live.property} />
+          )}
           <input type="hidden" name="view" value={view} />
           <input type="hidden" name="period" value={selected?.key ?? ""} />
           <div className="pickerBody">
