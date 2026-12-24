@@ -39,8 +39,11 @@ export function AnalyticsConnections({
           <div>
             <h2 id="ga-title">Google Analytics 4</h2>
             <p>
-              Read-only access · Daily at 09:00 Madrid time, even when the
-              dashboard is closed.
+              Read-only access to daily session totals. Updates at 09:00 Madrid
+              time, even when the dashboard is closed.{" "}
+              <Link className="gaView" href="/privacy#google">
+                How we use Google data
+              </Link>
             </p>
           </div>
         </div>

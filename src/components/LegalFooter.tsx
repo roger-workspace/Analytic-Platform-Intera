@@ -1,7 +1,7 @@
 const policies = [
-  ["legal-notice", "Legal notice"],
-  ["privacy-policy", "Privacy policy"],
-  ["cookies-policy", "Cookie policy"],
+  ["https://www.intera-group.com/legal/legal-notice", "Legal notice"],
+  ["/privacy", "Privacy policy"],
+  ["https://www.intera-group.com/legal/cookies-policy", "Cookie policy"],
 ] as const;
 
 export function LegalFooter() {
@@ -9,10 +9,10 @@ export function LegalFooter() {
     <footer className="legalFooter">
       <span>© {new Date().getFullYear()} INTERA Group</span>
       <ul>
-        {policies.map(([slug, title]) => (
-          <li key={slug}>
+        {policies.map(([href, title]) => (
+          <li key={href}>
             <a
-              href={"https://www.intera-group.com/legal/" + slug}
+              href={href}
               hrefLang="en"
               lang="en"
               target="_blank"

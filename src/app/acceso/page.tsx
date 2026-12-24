@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LegalFooter } from "@/components/LegalFooter";
 import { LoginGlow } from "@/components/LoginGlow";
 import "./login.css";
@@ -42,7 +43,9 @@ export default async function Login({
   return (
     <div className="login">
       <section className="splash" aria-label="Marketing Intelligence Hub">
-        <Brand />
+        <Link href="/about" aria-label="About INTERA Marketing Hub">
+          <Brand />
+        </Link>
         <p>
           Marketing
           <br />

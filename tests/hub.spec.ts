@@ -319,15 +319,12 @@ test("pie legal, barra lateral, resumen y detalle por canal", async ({
   const checkFooter = async () => {
     const links = page.getByRole("contentinfo").getByRole("link");
     await expect(links).toHaveCount(3);
-    for (const [i, slug] of [
-      "legal-notice",
-      "privacy-policy",
-      "cookies-policy",
+    for (const [i, url] of [
+      "https://www.intera-group.com/legal/legal-notice",
+      "/privacy",
+      "https://www.intera-group.com/legal/cookies-policy",
     ].entries()) {
-      await expect(links.nth(i)).toHaveAttribute(
-        "href",
-        "https://www.intera-group.com/legal/" + slug,
-      );
+      await expect(links.nth(i)).toHaveAttribute("href", url);
       await expect(links.nth(i)).toHaveAttribute("target", "_blank");
     }
   };

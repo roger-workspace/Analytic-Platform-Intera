@@ -7,6 +7,7 @@ import "./explore.css";
 export const metadata = {
   title: "INTERA | Marketing Intelligence Hub",
   robots: { index: false, follow: false },
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
